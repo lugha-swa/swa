@@ -1,9 +1,16 @@
 husisha { mkusanyaji/mteremko.swa }
 husisha { mkusanyaji/uzalishaji_riscv64.swa }
 
-// uzalishaji_arm64.swa -- IR ya mstari (mteremko.swa) -> ARM64 (AArch64),
-// ELF tuli ya Linux. Maana ni ile ile ya mtafsiri.swa na ya
-// uzalishaji_riscv64.swa; tofauti ni usimbaji wa maagizo tu.
+// uzalishaji_arm64.swa -- IR ya mstari (mteremko.swa) -> ARM64 (AArch64).
+// Maana ni ile ile ya mtafsiri.swa na ya uzalishaji_riscv64.swa; tofauti ni
+// usimbaji wa maagizo tu. Matokeo matatu:
+//   --arm64          ELF tuli ya Linux; programu yenye `nje` huwa ELF ya
+//                    kiungo-hai (PIE) yenye /lib/ld-linux-aarch64.so.1
+//   --android        PIE ya Android (/system/bin/linker64)
+//   --arm64-maktaba  maktaba ya pamoja (.so) inayosafirisha `anza` kwa
+//                    makubaliano ya C -- kwa NativeActivity ya Android
+// Msimbo wote hufikia data na vibanda kwa anwani za jirani (adrp + add), kwa
+// hiyo msimbo ule ule hufanya kazi popote kipakiaji kinapouweka.
 //
 // Muundo (sawa na RISC-V 64, kwa makusudi):
 //   - kila rejista pepe ina sloti ya baiti 8 kwenye fremu: [sp + 8*v];
@@ -32,14 +39,29 @@ n8 a64_msimbo[16777216];
 n64 a64_wapi = 0;
 
 // marekebisho: aina 1 = b hadi amri ya IR, 2 = bl hadi kazi ya IR,
-// 3 = b hadi msimbo wa mwenyeji, 4 = bl hadi mwenyeji
+// 3 = b hadi msimbo wa mwenyeji, 4 = bl hadi mwenyeji, 5 = adrp+add hadi
+// umbali wa data (eneo la mwenyeji + data ya IR), 6 = adrp+ldr ya sloti ya
+// GOT ya kazi ya nje, 7 = adrp+add hadi kibanda cha C cha kazi
 n64 a64_rk_nafasi[1048576];
 n32 a64_rk_aina[1048576];
 n32 a64_rk_lengo[1048576];
+n8 a64_rk_rejista[1048576];
 n32 a64_idadi_ya_rk = 0;
 n64 a64_nafasi_ya_amri[1048576];
 n64 a64_nafasi_ya_kazi[16384];
 n64 a64_mwenyeji[16];
+
+// kibanda: kazi ya Swa inayoitwa kwa makubaliano ya C (x0-x7) -- &kazi,
+// vielekezi vinavyopewa maktaba za nje, na `anza` ya maktaba
+n8 a64_kibanda_kinahitajika[16384];
+n64 a64_nafasi_ya_kibanda[16384];
+
+// hali ya matokeo: 0 = ELF tuli, 1 = PIE yenye kipakiaji, 2 = maktaba (.so)
+n32 a64_hali = 0;
+n64 a64_msimbo_va = 0;        // anwani ya baiti 0 ya a64_msimbo
+n64 a64_eneo_va = 0;          // anwani ya eneo la mwenyeji (data ya IR hufuata)
+n64 a64_got_va = 0;           // anwani ya GOT (hali 1 na 2)
+n64 A64_BENDERA_YA_VIANZIO = 1280;   // + eneo: 1 baada ya vianzio (maktaba)
 
 // masharti ya ulinganisho (sehemu ya 'cond' ya b.cond na csinc)
 n64 A64_SAWA = 0;          // eq
@@ -68,11 +90,22 @@ w0 a64_neno(n64 x) {
 }
 
 w0 a64_rekebisho(n32 aina, n32 lengo) {
+    kama (a64_idadi_ya_rk >= 1048576) { a64_kosa("marekebisho mengi mno"); }
     a64_rk_nafasi[a64_idadi_ya_rk] = a64_wapi;
     a64_rk_aina[a64_idadi_ya_rk] = aina;
     a64_rk_lengo[a64_idadi_ya_rk] = lengo;
+    a64_rk_rejista[a64_idadi_ya_rk] = 0;
     a64_idadi_ya_rk = a64_idadi_ya_rk + 1;
 }
+
+// anwani ya jirani (adrp + add/ldr) -- maagizo mawili, yanajazwa mwishoni
+w0 a64_jirani(n32 aina, n32 lengo, n64 rd) {
+    a64_rekebisho(aina, lengo);
+    a64_rk_rejista[a64_idadi_ya_rk - 1] = rd;
+    a64_neno(0); a64_neno(0);
+}
+// rd = anwani ya data kwenye umbali `u` kutoka eneo la mwenyeji
+w0 a64_data(n64 rd, n64 u) { a64_jirani(5, u, rd); }
 
 // ---------------------------------------------------------------- usimbaji
 // rejista tatu: msingi | rm << 16 | rn << 5 | rd
@@ -199,7 +232,7 @@ w0 a64_hifadhi_upana(n64 r, n64 rn, n32 upana) {
 // hoja za wito -> CHOMBO_CHA_HOJA
 w0 a64_hoja_kwenye_chombo(n32 mwanzo, n32 idadi) {
     kama (idadi > 64) { a64_kosa("hoja zaidi ya 64"); }
-    a64_weka(12, RV_DATA_VA + RV_CHOMBO_CHA_HOJA);
+    a64_data(12, RV_CHOMBO_CHA_HOJA);
     n32 i = 0;
     wakati (i < idadi) {
         a64_pakia_v(9, ir_hoja[mwanzo + i]);
@@ -246,7 +279,7 @@ w0 a64_kazi(n32 k) {
     // vigezo kutoka CHOMBO_CHA_HOJA kwenda fremu
     n32 idadi_ya_vigezo = kati_idadi_ya_vigezo_vya_kazi[k];
     kama (idadi_ya_vigezo > 64) { a64_kosa("vigezo zaidi ya 64"); }
-    kama (idadi_ya_vigezo > 0) { a64_weka(12, RV_DATA_VA + RV_CHOMBO_CHA_HOJA); }
+    kama (idadi_ya_vigezo > 0) { a64_data(12, RV_CHOMBO_CHA_HOJA); }
     n32 pi = 0;
     wakati (pi < idadi_ya_vigezo) {
         n32 pk = kati_mwanzo_wa_vigezo_vya_kazi[k] + pi;
@@ -313,7 +346,7 @@ w0 a64_amri(n32 i, n32 k) {
     n32 upana = ir_upana[i];
     n32 ishara = ir_ishara[i];
     kama (amri == IR_NAMBA) { a64_weka(9, ir_namba[i]); a64_hifadhi_v(9, lengo); rudisha; }
-    kama (amri == IR_ANWANI) { a64_weka(9, rv_anwani_ya_data(ir_namba[i])); a64_hifadhi_v(9, lengo); rudisha; }
+    kama (amri == IR_ANWANI) { a64_data(9, rv_anwani_ya_data(ir_namba[i]) - RV_DATA_VA); a64_hifadhi_v(9, lengo); rudisha; }
     kama (amri == IR_FREMU) { a64_anwani_ya_fremu(9, a64_nv * 8 + ir_namba[i]); a64_hifadhi_v(9, lengo); rudisha; }
     kama (amri == IR_NAKILI) { a64_pakia_v(9, a); a64_sawazisha(9, upana, ishara); a64_hifadhi_v(9, lengo); rudisha; }
     kama (amri == IR_BINARI) { a64_pakia_v(9, a); a64_pakia_v(10, b); a64_binari(c, upana, ishara); a64_hifadhi_v(9, lengo); rudisha; }
@@ -355,6 +388,27 @@ w0 a64_amri(n32 i, n32 k) {
         kama (lengo >= 0) { a64_hifadhi_v(0, lengo); }
         rudisha;
     }
+    kama (amri == IR_ANWANI_YA_KAZI) {
+        a64_kibanda_kinahitajika[a] = 1;
+        a64_jirani(7, a, 9);
+        a64_hifadhi_v(9, lengo);
+        rudisha;
+    }
+    kama (amri == IR_WITO_KIELEKEZI || amri == IR_WITO_NJE) {
+        // makubaliano ya C (AAPCS64): hoja 1-8 kwenye x0-x7, matokeo kwenye x0
+        kama (c > 8) { a64_kosa("wito wa C: hoja zaidi ya 8"); }
+        n32 h = 0;
+        wakati (h < c) { a64_pakia_v(h, ir_hoja[b + h]); h = h + 1; }
+        kama (amri == IR_WITO_KIELEKEZI) { a64_pakia_v(17, a); a64_neno(3594452992 | (17 << 5)); }   // blr x17
+        sivyo {
+            kama (a64_hali == 0) { a64_kosa("kazi ya nje bila kipakiaji"); }
+            a64_jirani(6, a, 16);                                  // x16 = GOT[a]
+            a64_neno(3594452992 | (16 << 5));                      // blr x16
+            a64_sawazisha(0, upana, ishara);
+        }
+        kama (lengo >= 0) { a64_hifadhi_v(0, lengo); }
+        rudisha;
+    }
     kama (amri == IR_RUDISHA) {
         kama (a >= 0) { a64_pakia_v(0, a); } sivyo { a64_weka(0, 0); }
         a64_mwisho_wa_kazi(k);
@@ -365,7 +419,7 @@ w0 a64_amri(n32 i, n32 k) {
 
 // ---------------------------------------------------------------- mwenyeji
 // Hoja zote za kazi asili ziko kwenye CHOMBO_CHA_HOJA ([x12 + 8i]).
-w0 a64_hoja_za_mwenyeji() { a64_weka(12, RV_DATA_VA + RV_CHOMBO_CHA_HOJA); }
+w0 a64_hoja_za_mwenyeji() { a64_data(12, RV_CHOMBO_CHA_HOJA); }
 
 n64 a64_andika_msingi = 0;   // x0 = fd, x1 = anwani, x2 = urefu; hurudisha x0 = 0
 
@@ -416,7 +470,7 @@ w0 a64_mwenyeji_wote() {
     // ya kawaida: x8 = jedwali[x9]; 0 = haipo -> -38 (ENOSYS)
     a64_linganisha_namba(9, RV_IDADI_YA_MFUMO);
     n64 tawi_nje = a64_wapi; a64_neno(0);                    // b.hs haipo
-    a64_weka(10, RV_DATA_VA + RV_JEDWALI_LA_MFUMO);
+    a64_data(10, RV_JEDWALI_LA_MFUMO);
     a64_hamisha_kushoto_namba(11, 9, 1); a64_ongeza(10, 10, 11);
     a64_neno(2034237440 | (10 << 5) | 8);                    // ldrh w8, [x10]
     n64 tawi_haipo = a64_wapi; a64_neno(0);                  // cbz x8, haipo
@@ -466,7 +520,7 @@ w0 a64_mwenyeji_wote() {
     a64_pakia(9, 12, 0);
     a64_ongeza_namba(9, 9, 15);                                          // ukubwa = (n + 15) & -16
     a64_hamisha_kulia_namba(9, 9, 4); a64_hamisha_kushoto_namba(9, 9, 4);
-    a64_weka(13, RV_DATA_VA + RV_LUNDO_WAPI);
+    a64_data(13, RV_LUNDO_WAPI);
     a64_pakia(10, 13, 0); a64_pakia(11, 13, 8);                           // x10 = wapi, x11 = mwisho
     a64_ongeza(14, 10, 9);                                               // x14 = wapi + n
     a64_linganisha(11, 14);
@@ -504,7 +558,7 @@ w0 a64_mwenyeji_wote() {
     a64_hoja_za_mwenyeji();
     a64_pakia(13, 12, 0);                                  // x13 = fd
     a64_pakia(9, 12, 8);                                   // x9 = u
-    a64_weka(10, RV_DATA_VA + RV_CHOMBO_CHA_NAMBA + 31);   // x10 = &chombo[31]
+    a64_data(10, RV_CHOMBO_CHA_NAMBA + 31);               // x10 = &chombo[31]
     a64_weka(14, 0);                                       // x14 = hasi
     a64_linganisha_namba(9, 0);
     n64 tawi_hasi = a64_wapi; a64_neno(0);                  // b.lt ni_hasi
@@ -529,7 +583,7 @@ w0 a64_mwenyeji_wote() {
     a64_weka(15, 45); a64_hifadhi_baiti(15, 10); a64_ondoa_namba(10, 10, 1);
     n64 andika_sasa = a64_wapi;
     a64_ongeza_namba(1, 10, 1);                            // x1 = x10 + 1
-    a64_weka(2, RV_DATA_VA + RV_CHOMBO_CHA_NAMBA + 31);
+    a64_data(2, RV_CHOMBO_CHA_NAMBA + 31);
     a64_ondoa(2, 2, 10);                                   // x2 = &chombo[31] - x10
     a64_hamisha(0, 13);
     a64_ruka_hadi(a64_andika_msingi);
@@ -561,52 +615,219 @@ w0 a64_mwenyeji_wote() {
     a64_mwenyeji[7] = a64_wapi;
     a64_hoja_za_mwenyeji();
     a64_pakia(0, 12, 0); a64_pakia(9, 12, 8);
-    a64_weka(1, RV_DATA_VA + RV_BAITI_MOJA);
+    a64_data(1, RV_BAITI_MOJA);
     a64_hifadhi_baiti(9, 1);
     a64_weka(2, 1);
     a64_ruka_hadi(a64_andika_msingi);
 }
 
-// ---------------------------------------------------------------- ELF
-n8 a64_utangulizi[176];
-n64 a64_kichwa_wapi = 0;
-w0 a64_k(n64 v, n32 baiti) {
-    n32 i = 0;
-    wakati (i < baiti) { a64_utangulizi[a64_kichwa_wapi] = (v >> (i * 8)) & 255; a64_kichwa_wapi = a64_kichwa_wapi + 1; i = i + 1; }
+// ---------------------------------------------------------------- vibanda
+// Kibanda cha kazi k: x0-x7 -> CHOMBO_CHA_HOJA, kisha wito wa k. Msimbo wa
+// Swa hautumii x19-x28 (zinazohifadhiwa na mwitwa kwa C), kwa hiyo kibanda
+// kinahitaji kuhifadhi x30 pekee. `anza` ya maktaba huendesha vianzio vya
+// ulimwengu mara moja kabla ya wito wa kwanza.
+w0 a64_kibanda(n32 k, n32 na_vianzio) {
+    a64_nafasi_ya_kibanda[k] = a64_wapi;
+    a64_ondoa_namba(31, 31, 80);
+    a64_hifadhi(30, 31, 0);
+    n32 h = 0;
+    wakati (h < 8) { a64_hifadhi(h, 31, 16 + h * 8); h = h + 1; }
+    kama (na_vianzio && ir_kianzio_cha_kazi >= 0) {
+        a64_data(9, A64_BENDERA_YA_VIANZIO);
+        a64_pakia(10, 9, 0);
+        n64 tawi = a64_wapi; a64_neno(0);                // cbnz x10, baada
+        a64_weka(10, 1); a64_hifadhi(10, 9, 0);
+        a64_rekebisho(2, ir_kianzio_cha_kazi); a64_neno(0);
+        n64 baada = a64_wapi;
+        a64_wapi = tawi; a64_ruka_si_sifuri(10, baada);
+        a64_wapi = baada;
+    }
+    a64_data(12, RV_CHOMBO_CHA_HOJA);
+    h = 0;
+    wakati (h < 8) { a64_pakia(9, 31, 16 + h * 8); a64_hifadhi(9, 12, h * 8); h = h + 1; }
+    a64_rekebisho(2, k); a64_neno(0);
+    a64_pakia(30, 31, 0);
+    a64_ongeza_namba(31, 31, 80);
+    a64_rudi();
 }
 
-n32 arm64_zalisha() {
+// ---------------------------------------------------------------- ELF
+w0 a64_andika_kwa(n64 nafasi, n64 v, n32 baiti) {
+    n32 i = 0;
+    wakati (i < baiti) { a64_msimbo[nafasi + i] = (v >> (i * 8)) & 255; i = i + 1; }
+}
+n64 a64_juu(n64 x, n64 u) { rudisha (x + u - 1) / u * u; }
+
+// jedwali la mifuatano ya kiungo-hai (dynstr)
+n8 a64_mfuatano[65536];
+n64 a64_mfuatano_wapi = 1;
+n64 a64_mfuatano_ongeza(n8* m) {
+    n64 o = a64_mfuatano_wapi;
+    n64 i = 0;
+    wakati (m[i] != 0) {
+        kama (a64_mfuatano_wapi + 2 >= 65536) { a64_kosa("majina ya kiungo-hai mengi mno"); }
+        a64_mfuatano[a64_mfuatano_wapi] = m[i];
+        a64_mfuatano_wapi = a64_mfuatano_wapi + 1;
+        i = i + 1;
+    }
+    a64_mfuatano[a64_mfuatano_wapi] = 0;
+    a64_mfuatano_wapi = a64_mfuatano_wapi + 1;
+    rudisha o;
+}
+
+n64 a64_jina_la_maktaba[64];
+n64 a64_jina_la_alama[1024];
+n32 a64_idadi_ya_maktaba = 0;   // DT_NEEDED: maktaba za `nje` (+ libc.so ya Android)
+
+// maelezo ya sehemu (section headers) -- kipakiaji cha Android (dlopen)
+// huyahitaji kwa maktaba; kiini hakiyahitaji kwa ELF tuli
+n8 a64_sehemu[576];          // sehemu 9 x baiti 64
+n8 A64_MAJINA_YA_SEHEMU[80];
+w0 a64_sehemu_moja(n32 i, n64 jina, n64 aina, n64 bendera, n64 anwani, n64 umbali, n64 ukubwa, n64 kiungo, n64 taarifa, n64 upangaji, n64 kipengele) {
+    n8* e = a64_sehemu + 64 * i;
+    n32 b = 0;
+    wakati (b < 64) { e[b] = 0; b = b + 1; }
+    n64 thamani[10];
+    thamani[0] = jina; thamani[1] = aina; thamani[2] = bendera; thamani[3] = anwani; thamani[4] = umbali;
+    thamani[5] = ukubwa; thamani[6] = kiungo; thamani[7] = taarifa; thamani[8] = upangaji; thamani[9] = kipengele;
+    n32 upana[10];
+    upana[0] = 4; upana[1] = 4; upana[2] = 8; upana[3] = 8; upana[4] = 8;
+    upana[5] = 8; upana[6] = 4; upana[7] = 4; upana[8] = 8; upana[9] = 8;
+    n32 o = 0;
+    n32 f = 0;
+    wakati (f < 10) {
+        n32 j = 0;
+        wakati (j < upana[f]) { e[o + j] = (thamani[f] >> (j * 8)) & 255; j = j + 1; }
+        o = o + upana[f];
+        f = f + 1;
+    }
+}
+
+// lengo: 0 = --arm64 (Linux), 1 = --android, 2 = --arm64-maktaba
+n32 arm64_zalisha(n32 lengo) {
     n32 kuu = tm_kazi_tafuta("anza");
     kama (kuu < 0) { andika_kosa("arm64: kazi 'anza' haipo\n"); rudisha 1; }
+    kama (kigeni_idadi_ya_data > 0) { andika_kosa("arm64: data ya maktaba ya nje haijaungwa mkono bado\n"); rudisha 1; }
     rv_jaza_jedwali();
-    n64 mwanzo = 176;
+    n32 nje_n = kigeni_idadi_ya_kazi;
+    a64_hali = 0;
+    kama (lengo == 1 || nje_n > 0) { a64_hali = 1; }
+    kama (lengo == 2) { a64_hali = 2; }
+    n8* kipakiaji = "/lib/ld-linux-aarch64.so.1";
+    kama (lengo == 1) { kipakiaji = "/system/bin/linker64"; }
+
+    // mpangilio wa vichwa: ELF, maelezo ya vipande, (kipakiaji), dynsym,
+    // dynstr, hash, rela -- kisha msimbo
+    n32 alama_n = 1 + nje_n;
+    kama (a64_hali == 2) { alama_n = alama_n + 1; }
+    n32 vipande = 2;
+    kama (a64_hali == 1) { vipande = 6; }
+    kama (a64_hali == 2) { vipande = 4; }
+    n64 mwanzo = 64 + 56 * vipande;
+    n64 kipakiaji_wapi = 0;
+    n64 dynsym_wapi = 0;
+    n64 dynstr_wapi = 0;
+    n64 hash_wapi = 0;
+    n64 rela_wapi = 0;
+    n64 jina_la_maktaba_hii = 0;
+    n64 jina_la_anza = 0;
+    kama (a64_hali != 0) {
+        a64_mfuatano_wapi = 1;
+        a64_mfuatano[0] = 0;
+        // programu ya Android lazima itegemee libc.so tangu mwanzo: libc
+        // haiwezi kufunguliwa baadaye kwa dlopen (TLS yake ni ya mfumo wa IE)
+        a64_idadi_ya_maktaba = 0;
+        n32 ina_libc = 0;
+        n32 m = 0;
+        wakati (m < kigeni_maktaba_idadi) {
+            kama (linganisha_mfuatano(kigeni_ghala + kigeni_maktaba_umbali[m], "libc.so") == 0) { ina_libc = 1; }
+            m = m + 1;
+        }
+        kama (lengo == 1 && ina_libc == 0) { a64_jina_la_maktaba[0] = a64_mfuatano_ongeza("libc.so"); a64_idadi_ya_maktaba = 1; }
+        m = 0;
+        wakati (m < kigeni_maktaba_idadi) {
+            kama (a64_idadi_ya_maktaba >= 20) { a64_kosa("maktaba za nje zaidi ya 20"); }
+            a64_jina_la_maktaba[a64_idadi_ya_maktaba] = a64_mfuatano_ongeza(kigeni_ghala + kigeni_maktaba_umbali[m]);
+            a64_idadi_ya_maktaba = a64_idadi_ya_maktaba + 1;
+            m = m + 1;
+        }
+        n32 j = 0;
+        wakati (j < nje_n) { a64_jina_la_alama[j] = a64_mfuatano_ongeza(kigeni_ghala + kigeni_umbali_wa_alama_ya_kazi[j]); j = j + 1; }
+        kama (a64_hali == 2) { jina_la_anza = a64_mfuatano_ongeza("anza"); jina_la_maktaba_hii = a64_mfuatano_ongeza("libswa.so"); }
+        kama (a64_hali == 1) { kipakiaji_wapi = mwanzo; mwanzo = mwanzo + urefu_wa_mfuatano(kipakiaji) + 1; }
+        dynsym_wapi = a64_juu(mwanzo, 8);
+        dynstr_wapi = dynsym_wapi + 24 * alama_n;
+        hash_wapi = a64_juu(dynstr_wapi + a64_mfuatano_wapi, 8);
+        rela_wapi = a64_juu(hash_wapi + 4 * (3 + alama_n), 8);
+        mwanzo = a64_juu(rela_wapi + 24 * nje_n, 16);
+    }
+    kama (a64_hali == 0) { mwanzo = 176; a64_msimbo_va = A64_MSIMBO_VA; } sivyo { a64_msimbo_va = 0; }
+    weka_sifuri(a64_msimbo, mwanzo);
     a64_wapi = mwanzo;
-    // kiingilio: x19 = idadi ya hoja, x20 = hoja; vianzio, kisha anza(x19, x20), kisha toka(x0)
-    a64_pakia(19, 31, 0);
-    a64_ongeza_namba(20, 31, 8);
-    kama (ir_kianzio_cha_kazi >= 0) { a64_rekebisho(2, ir_kianzio_cha_kazi); a64_neno(0); }
-    a64_weka(12, RV_DATA_VA + RV_CHOMBO_CHA_HOJA);
-    a64_hifadhi(19, 12, 0); a64_hifadhi(20, 12, 8);
-    a64_rekebisho(2, kuu); a64_neno(0);
-    a64_weka(8, 93); a64_wito_wa_mfumo();
+
+    kama (a64_hali != 2) {
+        // kiingilio: x19 = idadi ya hoja, x20 = hoja; vianzio, kisha anza(x19, x20), kisha toka(x0)
+        a64_pakia(19, 31, 0);
+        a64_ongeza_namba(20, 31, 8);
+        kama (ir_kianzio_cha_kazi >= 0) { a64_rekebisho(2, ir_kianzio_cha_kazi); a64_neno(0); }
+        a64_data(12, RV_CHOMBO_CHA_HOJA);
+        a64_hifadhi(19, 12, 0); a64_hifadhi(20, 12, 8);
+        a64_rekebisho(2, kuu); a64_neno(0);
+        a64_weka(8, 93); a64_wito_wa_mfumo();
+    }
     a64_mwenyeji_wote();
     n32 k = 0;
     wakati (k < kati_idadi_ya_kazi) { a64_kazi(k); k = k + 1; }
+    n64 kibanda_cha_anza = 0;
+    kama (a64_hali == 2) { a64_kibanda(kuu, 1); kibanda_cha_anza = a64_nafasi_ya_kibanda[kuu]; }
+    k = 0;
+    wakati (k < kati_idadi_ya_kazi) {
+        kama (a64_kibanda_kinahitajika[k] && (a64_hali != 2 || k != kuu)) { a64_kibanda(k, 0); }
+        k = k + 1;
+    }
+    kama (a64_hali == 2) { a64_nafasi_ya_kibanda[kuu] = kibanda_cha_anza; }
+    n64 ukubwa_wa_msimbo = a64_wapi;
 
-    // marekebisho: b / bl zina umbali wa MB 128 -- msimbo wote (MB 16) unatoshea
+    // kipande cha kuandika: (dynamic, GOT), eneo la mwenyeji, data ya IR
+    n64 data_va = a64_juu(a64_msimbo_va + ukubwa_wa_msimbo, A64_UPANGAJI);
+    n32 dyn_n = 0;
+    n64 dyn_ukubwa = 0;
+    kama (a64_hali == 0) { data_va = RV_DATA_VA; a64_eneo_va = RV_DATA_VA; }
+    sivyo {
+        dyn_n = a64_idadi_ya_maktaba + 9;                  // NEEDED.., HASH, STRTAB, SYMTAB, STRSZ, SYMENT, FLAGS, FLAGS_1, NULL + SONAME
+        kama (nje_n > 0) { dyn_n = dyn_n + 3; }            // RELA, RELASZ, RELAENT
+        dyn_ukubwa = 16 * dyn_n;
+        a64_got_va = data_va + dyn_ukubwa;
+        a64_eneo_va = a64_juu(a64_got_va + 8 * nje_n, 16);
+    }
+
+    // marekebisho: b / bl zina umbali wa MB 128 -- msimbo wote (MB 16) unatoshea;
+    // adrp ina umbali wa GB 4
     n32 r = 0;
     wakati (r < a64_idadi_ya_rk) {
         n64 p = a64_rk_nafasi[r];
         n32 aina = a64_rk_aina[r];
-        n64 lengo = 0;
-        kama (aina == 1) { lengo = a64_nafasi_ya_amri[a64_rk_lengo[r]]; }
-        kama (aina == 2) { lengo = a64_nafasi_ya_kazi[a64_rk_lengo[r]]; }
-        kama (aina == 3 || aina == 4) { lengo = a64_mwenyeji[a64_rk_lengo[r]]; }
-        n64 msingi = 335544320;                                  // b
-        kama (aina == 2 || aina == 4) { msingi = 2483027968; }   // bl
         n64 hifadhi = a64_wapi;
         a64_wapi = p;
-        a64_neno(msingi | (((lengo - p) >> 2) & 67108863));
+        kama (aina <= 4) {
+            n64 lengwa = 0;
+            kama (aina == 1) { lengwa = a64_nafasi_ya_amri[a64_rk_lengo[r]]; }
+            kama (aina == 2) { lengwa = a64_nafasi_ya_kazi[a64_rk_lengo[r]]; }
+            kama (aina == 3 || aina == 4) { lengwa = a64_mwenyeji[a64_rk_lengo[r]]; }
+            n64 msingi = 335544320;                                  // b
+            kama (aina == 2 || aina == 4) { msingi = 2483027968; }   // bl
+            a64_neno(msingi | (((lengwa - p) >> 2) & 67108863));
+        } sivyo {
+            n64 rd = a64_rk_rejista[r];
+            n64 t = 0;
+            kama (aina == 5) { t = a64_eneo_va + a64_rk_lengo[r]; }
+            kama (aina == 6) { t = a64_got_va + 8 * a64_rk_lengo[r]; }
+            kama (aina == 7) { t = a64_msimbo_va + a64_nafasi_ya_kibanda[a64_rk_lengo[r]]; }
+            n64 kurasa = (t >> 12) - ((a64_msimbo_va + p) >> 12);
+            a64_neno(2415919104 | ((kurasa & 3) << 29) | (((kurasa >> 2) & 524287) << 5) | rd);   // adrp
+            kama (aina == 6) { a64_pakia(rd, rd, t & 4095); }                                       // ldr
+            sivyo { a64_ongeza_namba(rd, rd, t & 4095); }                                           // add
+        }
         a64_wapi = hifadhi;
         r = r + 1;
     }
@@ -615,23 +836,103 @@ n32 arm64_zalisha() {
     n8* data = ir_data;
     n64 data_ya_faili = ir_data_wapi;
     wakati (data_ya_faili > 0 && data[data_ya_faili - 1] == 0) { data_ya_faili = data_ya_faili - 1; }
-    n64 ukubwa_wa_msimbo = a64_wapi;
-    n64 umbali_wa_data = (ukubwa_wa_msimbo + A64_UPANGAJI - 1) / A64_UPANGAJI * A64_UPANGAJI;
-    n64 data_faili = RV_ENEO_LA_MWENYEJI + data_ya_faili;
-    n64 data_kumbukumbu = RV_ENEO_LA_MWENYEJI + (ir_data_wapi + 15) / 16 * 16;
+    n64 mbele_ya_eneo = a64_eneo_va - data_va;            // dynamic + GOT
+    n64 data_faili = mbele_ya_eneo + RV_ENEO_LA_MWENYEJI + data_ya_faili;
+    n64 data_kumbukumbu = mbele_ya_eneo + RV_ENEO_LA_MWENYEJI + (ir_data_wapi + 15) / 16 * 16;
+    n64 umbali_wa_data = a64_juu(ukubwa_wa_msimbo, A64_UPANGAJI);
 
-    a64_kichwa_wapi = 0;
-    a64_k(1179403647, 4); a64_k(2, 1); a64_k(1, 1); a64_k(1, 1); a64_k(0, 1); a64_k(0, 8);   // ELF, 64, LE
-    a64_k(2, 2); a64_k(183, 2); a64_k(1, 4);                      // EXEC, EM_AARCH64, toleo
-    a64_k(A64_MSIMBO_VA + mwanzo, 8); a64_k(64, 8); a64_k(0, 8);  // kiingilio, maelezo ya vipande, sehemu
-    a64_k(0, 4); a64_k(64, 2); a64_k(56, 2); a64_k(2, 2); a64_k(64, 2); a64_k(0, 2); a64_k(0, 2);
-    // kipande 1: msimbo (soma + tekeleza)
-    a64_k(1, 4); a64_k(5, 4); a64_k(0, 8); a64_k(A64_MSIMBO_VA, 8); a64_k(A64_MSIMBO_VA, 8);
-    a64_k(ukubwa_wa_msimbo, 8); a64_k(ukubwa_wa_msimbo, 8); a64_k(A64_UPANGAJI, 8);
-    // kipande 2: data (soma + andika)
-    a64_k(1, 4); a64_k(6, 4); a64_k(umbali_wa_data, 8); a64_k(RV_DATA_VA, 8); a64_k(RV_DATA_VA, 8);
-    a64_k(data_faili, 8); a64_k(data_kumbukumbu, 8); a64_k(A64_UPANGAJI, 8);
-    nakili(a64_msimbo, a64_utangulizi, 176);
+    // jedwali za kiungo-hai (ndani ya kipande cha msimbo)
+    kama (a64_hali != 0) {
+        kama (a64_hali == 1) { nakili(a64_msimbo + kipakiaji_wapi, kipakiaji, urefu_wa_mfuatano(kipakiaji) + 1); }
+        n32 j = 0;
+        wakati (j < nje_n) {
+            n64 e = dynsym_wapi + 24 * (j + 1);
+            a64_andika_kwa(e, a64_jina_la_alama[j], 4);
+            a64_andika_kwa(e + 4, 18, 1);                      // GLOBAL, FUNC
+            n64 rl = rela_wapi + 24 * j;
+            a64_andika_kwa(rl, a64_got_va + 8 * j, 8);
+            n64 alama_ya_rela = j + 1;                         // n64: biti 32 za juu
+            a64_andika_kwa(rl + 8, (alama_ya_rela << 32) | 1025, 8); // R_AARCH64_GLOB_DAT
+            j = j + 1;
+        }
+        kama (a64_hali == 2) {
+            n64 e = dynsym_wapi + 24 * (nje_n + 1);
+            a64_andika_kwa(e, jina_la_anza, 4);
+            a64_andika_kwa(e + 4, 18, 1);
+            a64_andika_kwa(e + 6, 5, 2);                       // sehemu ya .text
+            a64_andika_kwa(e + 8, a64_msimbo_va + kibanda_cha_anza, 8);
+        }
+        nakili(a64_msimbo + dynstr_wapi, a64_mfuatano, a64_mfuatano_wapi);
+        // hash ya SysV: ndoo moja, mnyororo hupitia alama zote
+        a64_andika_kwa(hash_wapi, 1, 4);
+        a64_andika_kwa(hash_wapi + 4, alama_n, 4);
+        a64_andika_kwa(hash_wapi + 8, alama_n - 1, 4);
+        j = 1;
+        wakati (j < alama_n) { a64_andika_kwa(hash_wapi + 12 + 4 * j, j - 1, 4); j = j + 1; }
+    }
+
+    // maelezo ya sehemu (hali 1 na 2): huwekwa mwisho wa faili
+    n64 mwisho_wa_faili = umbali_wa_data + data_faili;
+    n64 majina_wapi = 0;
+    n64 sehemu_wapi = 0;
+    n64 majina_urefu = 0;
+    kama (a64_hali != 0) {
+        n8* mj = "_.dynsym_.dynstr_.hash_.rela.dyn_.text_.dynamic_.data_.shstrtab_";
+        majina_urefu = urefu_wa_mfuatano(mj);
+        n64 q = 0;
+        wakati (q < majina_urefu) { A64_MAJINA_YA_SEHEMU[q] = mj[q]; kama (mj[q] == 95) { A64_MAJINA_YA_SEHEMU[q] = 0; } q = q + 1; }
+        majina_wapi = mwisho_wa_faili;
+        sehemu_wapi = a64_juu(majina_wapi + majina_urefu, 8);
+        n64 data_ya_ndani = data_va + dyn_ukubwa;
+        a64_sehemu_moja(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        a64_sehemu_moja(1, 1, 11, 2, dynsym_wapi, dynsym_wapi, 24 * alama_n, 2, 1, 8, 24);          // .dynsym
+        a64_sehemu_moja(2, 9, 3, 2, dynstr_wapi, dynstr_wapi, a64_mfuatano_wapi, 0, 0, 1, 0);       // .dynstr
+        a64_sehemu_moja(3, 17, 5, 2, hash_wapi, hash_wapi, 4 * (3 + alama_n), 1, 0, 4, 4);          // .hash
+        a64_sehemu_moja(4, 23, 4, 2, rela_wapi, rela_wapi, 24 * nje_n, 1, 0, 8, 24);                // .rela.dyn
+        a64_sehemu_moja(5, 33, 1, 6, mwanzo, mwanzo, ukubwa_wa_msimbo - mwanzo, 0, 0, 16, 0);       // .text
+        a64_sehemu_moja(6, 39, 6, 3, data_va, umbali_wa_data, dyn_ukubwa, 2, 0, 8, 16);             // .dynamic
+        a64_sehemu_moja(7, 48, 1, 3, data_ya_ndani, umbali_wa_data + dyn_ukubwa, data_faili - dyn_ukubwa, 0, 0, 16, 0);   // .data
+        a64_sehemu_moja(8, 54, 3, 0, 0, majina_wapi, majina_urefu, 0, 0, 1, 0);                    // .shstrtab
+    }
+
+    // utangulizi wa ELF
+    a64_andika_kwa(0, 1179403647, 4); a64_andika_kwa(4, 2, 1); a64_andika_kwa(5, 1, 1); a64_andika_kwa(6, 1, 1);
+    n64 aina_ya_elf = 2;                                    // EXEC
+    kama (a64_hali != 0) { aina_ya_elf = 3; }               // DYN
+    a64_andika_kwa(16, aina_ya_elf, 2); a64_andika_kwa(18, 183, 2); a64_andika_kwa(20, 1, 4);   // EM_AARCH64
+    n64 kiingilio = a64_msimbo_va + mwanzo;
+    kama (a64_hali == 2) { kiingilio = 0; }
+    a64_andika_kwa(24, kiingilio, 8); a64_andika_kwa(32, 64, 8); a64_andika_kwa(40, sehemu_wapi, 8);
+    a64_andika_kwa(48, 0, 4); a64_andika_kwa(52, 64, 2); a64_andika_kwa(54, 56, 2); a64_andika_kwa(56, vipande, 2);
+    a64_andika_kwa(58, 64, 2);
+    kama (a64_hali != 0) { a64_andika_kwa(60, 9, 2); a64_andika_kwa(62, 8, 2); }
+    n64 ph = 64;
+    kama (a64_hali == 1) {
+        // PT_PHDR, PT_INTERP
+        a64_andika_kwa(ph, 6, 4); a64_andika_kwa(ph + 4, 4, 4); a64_andika_kwa(ph + 8, 64, 8); a64_andika_kwa(ph + 16, 64, 8);
+        a64_andika_kwa(ph + 24, 64, 8); a64_andika_kwa(ph + 32, 56 * vipande, 8); a64_andika_kwa(ph + 40, 56 * vipande, 8); a64_andika_kwa(ph + 48, 8, 8);
+        ph = ph + 56;
+        n64 ku = urefu_wa_mfuatano(kipakiaji) + 1;
+        a64_andika_kwa(ph, 3, 4); a64_andika_kwa(ph + 4, 4, 4); a64_andika_kwa(ph + 8, kipakiaji_wapi, 8); a64_andika_kwa(ph + 16, kipakiaji_wapi, 8);
+        a64_andika_kwa(ph + 24, kipakiaji_wapi, 8); a64_andika_kwa(ph + 32, ku, 8); a64_andika_kwa(ph + 40, ku, 8); a64_andika_kwa(ph + 48, 1, 8);
+        ph = ph + 56;
+    }
+    // PT_LOAD: msimbo (soma + tekeleza)
+    a64_andika_kwa(ph, 1, 4); a64_andika_kwa(ph + 4, 5, 4); a64_andika_kwa(ph + 8, 0, 8); a64_andika_kwa(ph + 16, a64_msimbo_va, 8);
+    a64_andika_kwa(ph + 24, a64_msimbo_va, 8); a64_andika_kwa(ph + 32, ukubwa_wa_msimbo, 8); a64_andika_kwa(ph + 40, ukubwa_wa_msimbo, 8); a64_andika_kwa(ph + 48, A64_UPANGAJI, 8);
+    ph = ph + 56;
+    // PT_LOAD: data (soma + andika)
+    a64_andika_kwa(ph, 1, 4); a64_andika_kwa(ph + 4, 6, 4); a64_andika_kwa(ph + 8, umbali_wa_data, 8); a64_andika_kwa(ph + 16, data_va, 8);
+    a64_andika_kwa(ph + 24, data_va, 8); a64_andika_kwa(ph + 32, data_faili, 8); a64_andika_kwa(ph + 40, data_kumbukumbu, 8); a64_andika_kwa(ph + 48, A64_UPANGAJI, 8);
+    ph = ph + 56;
+    kama (a64_hali != 0) {
+        // PT_DYNAMIC, PT_GNU_STACK (rundo lisilotekelezeka)
+        a64_andika_kwa(ph, 2, 4); a64_andika_kwa(ph + 4, 6, 4); a64_andika_kwa(ph + 8, umbali_wa_data, 8); a64_andika_kwa(ph + 16, data_va, 8);
+        a64_andika_kwa(ph + 24, data_va, 8); a64_andika_kwa(ph + 32, dyn_ukubwa, 8); a64_andika_kwa(ph + 40, dyn_ukubwa, 8); a64_andika_kwa(ph + 48, 8, 8);
+        ph = ph + 56;
+        a64_andika_kwa(ph, 1685382481, 4); a64_andika_kwa(ph + 4, 6, 4);
+        ph = ph + 56;
+    }
 
     rv_andika_baiti_zote(a64_msimbo, ukubwa_wa_msimbo);
     n8 sifuri[4096];
@@ -643,7 +944,42 @@ n32 arm64_zalisha() {
         rv_andika_baiti_zote(sifuri, sasa);
         pengo = pengo - sasa;
     }
+    kama (a64_hali != 0) {
+        // sehemu ya dynamic, kisha GOT (sifuri -- kipakiaji huijaza), kisha pengo hadi eneo
+        n64 dyn[64];
+        n32 d = 0;
+        n32 m = 0;
+        wakati (m < a64_idadi_ya_maktaba) { dyn[d] = 1; dyn[d + 1] = a64_jina_la_maktaba[m]; d = d + 2; m = m + 1; }
+        kama (a64_hali == 2) { dyn[d] = 14; dyn[d + 1] = jina_la_maktaba_hii; d = d + 2; }   // SONAME
+        sivyo { dyn[d] = 21; dyn[d + 1] = 0; d = d + 2; }                                    // DEBUG (nafasi ya SONAME)
+        dyn[d] = 4; dyn[d + 1] = a64_msimbo_va + hash_wapi; d = d + 2;
+        dyn[d] = 5; dyn[d + 1] = a64_msimbo_va + dynstr_wapi; d = d + 2;
+        dyn[d] = 6; dyn[d + 1] = a64_msimbo_va + dynsym_wapi; d = d + 2;
+        dyn[d] = 10; dyn[d + 1] = a64_mfuatano_wapi; d = d + 2;
+        dyn[d] = 11; dyn[d + 1] = 24; d = d + 2;
+        kama (nje_n > 0) {
+            dyn[d] = 7; dyn[d + 1] = a64_msimbo_va + rela_wapi; d = d + 2;
+            dyn[d] = 8; dyn[d + 1] = 24 * nje_n; d = d + 2;
+            dyn[d] = 9; dyn[d + 1] = 24; d = d + 2;
+        }
+        dyn[d] = 30; dyn[d + 1] = 8; d = d + 2;                       // FLAGS: BIND_NOW
+        n64 bendera_1 = 1;                                            // FLAGS_1: NOW
+        kama (a64_hali == 1) { bendera_1 = 134217729; }               // NOW | PIE
+        dyn[d] = 1879048187; dyn[d + 1] = bendera_1; d = d + 2;
+        dyn[d] = 0; dyn[d + 1] = 0; d = d + 2;
+        kama (d != dyn_n * 2) { a64_kosa("idadi ya sehemu za dynamic si sahihi"); }
+        n8* dp = dyn;
+        rv_andika_baiti_zote(dp, dyn_ukubwa);
+        n64 kati = mbele_ya_eneo - dyn_ukubwa;
+        kama (kati > 0) { rv_andika_baiti_zote(sifuri, kati); }
+    }
     rv_andika_baiti_zote(rv_eneo_la_mwenyeji, RV_ENEO_LA_MWENYEJI);
     kama (data_ya_faili > 0) { rv_andika_baiti_zote(data, data_ya_faili); }
+    kama (a64_hali != 0) {
+        rv_andika_baiti_zote(A64_MAJINA_YA_SEHEMU, majina_urefu);
+        n64 pengo_la_sehemu = sehemu_wapi - majina_wapi - majina_urefu;
+        kama (pengo_la_sehemu > 0) { rv_andika_baiti_zote(sifuri, pengo_la_sehemu); }
+        rv_andika_baiti_zote(a64_sehemu, 576);
+    }
     rudisha 0;
 }

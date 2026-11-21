@@ -588,7 +588,7 @@ n32 anza(n32 idadi_ya_hoja_za_mstari, n8** hoja_za_mstari) {
     n32 ni_tafsiri = 0;
     n32 ni_ir = 0;
     n32 ni_riscv64 = 0;
-    n32 ni_arm64 = 0;
+    n32 ni_arm64 = 0;           // 0 = hapana, 1 = --arm64, 2 = --android, 3 = --arm64-maktaba
     n32 faharasa_ya_faili = 1;
     kama (idadi_ya_hoja_za_mstari > 1) {
         n8* a = hoja_za_mstari[1];
@@ -613,6 +613,9 @@ n32 anza(n32 idadi_ya_hoja_za_mstari, n8** hoja_za_mstari) {
         kama (linganisha_mfuatano(a, "--riscv64") == 0) { ni_riscv64 = 1; faharasa_ya_faili = 2; }
         // --arm64: IR hadi AArch64, ELF tuli ya Linux (uzalishaji_arm64.swa)
         kama (linganisha_mfuatano(a, "--arm64") == 0) { ni_arm64 = 1; faharasa_ya_faili = 2; }
+        // --android: PIE ya Android; --arm64-maktaba: .so inayosafirisha `anza`
+        kama (linganisha_mfuatano(a, "--android") == 0) { ni_arm64 = 2; faharasa_ya_faili = 2; }
+        kama (linganisha_mfuatano(a, "--arm64-maktaba") == 0) { ni_arm64 = 3; faharasa_ya_faili = 2; }
         // --wasm-js: kiolesura cha JS cha moduli za --wasm (hati/kiolesura-cha-mashine.md)
         kama (linganisha_mfuatano(a, "--wasm-js") == 0) {
             wasm_andika_kiolesura_js();
@@ -716,8 +719,8 @@ n32 anza(n32 idadi_ya_hoja_za_mstari, n8** hoja_za_mstari) {
     // hutajwa kwa sauti na kutoka kwa 2.
     // Kazi za nje (kiolesura cha mashine) zinahitaji kipakiaji cha mfumo
     // (--programu) au mwenyeji wa WASM (--wasm: uingizaji); mtafsiri hana.
-    kama (kigeni_idadi_ya_kazi + kigeni_idadi_ya_data > 0 && (ni_tafsiri || ni_ir || ni_riscv64 || ni_arm64)) {
-        andika_kosa("Hitilafu: kazi za nje (kizuizi cha nje) zinahitaji --programu au --wasm -- hazipatikani kwenye --tafsiri wala --kati\n");
+    kama (kigeni_idadi_ya_kazi + kigeni_idadi_ya_data > 0 && (ni_tafsiri || ni_ir || ni_riscv64)) {
+        andika_kosa("Hitilafu: kazi za nje (kizuizi cha nje) zinahitaji --programu, --wasm au --arm64 -- hazipatikani kwenye --tafsiri, --kati wala --riscv64\n");
         rudisha 1;
     }
 
@@ -725,7 +728,7 @@ n32 anza(n32 idadi_ya_hoja_za_mstari, n8** hoja_za_mstari) {
         kama (teremsha(nodi_ya_programu) != 0) { rudisha 2; }
         kama (ni_ir) { ir_chapisha(); rudisha 0; }
         kama (ni_riscv64) { rudisha riscv64_zalisha(); }
-        kama (ni_arm64) { rudisha arm64_zalisha(); }
+        kama (ni_arm64) { rudisha arm64_zalisha(ni_arm64 - 1); }
         rudisha mtafsiri_endesha(idadi_ya_hoja_za_mstari - faharasa_ya_faili, hoja_za_mstari + faharasa_ya_faili);
     }
 
