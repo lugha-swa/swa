@@ -1,0 +1,74 @@
+husisha { maktaba/kumbukumbu.swa }
+husisha { maktaba/mfuatano.swa }
+
+// jaribio_ir_vielekezi_vya_kazi.swa -- &kazi na wito kupitia kielekezi
+// (vipimo-vya-lugha.md 4.3) kwenye IR: kielekezi kwenye kigeu cha ndani, cha
+// ulimwengu (na kianzio chake), kigezo, safu ya vielekezi, kujirudia kupitia
+// kielekezi, hoja 8, na kazi ya w0. Matokeo ya wito huhifadhiwa kwenye
+// kigeu chenye aina kabla ya kutumika.
+
+n32 jumla = 0;
+
+n32 ongeza(n32 a, n32 b) { rudisha a + b; }
+n32 zidisha(n32 a, n32 b) { rudisha a * b; }
+n32 toa(n32 a, n32 b) { rudisha a - b; }
+w0 limbikiza(n32 x) { jumla = jumla + x; }
+
+n32 nane(n32 a, n32 b, n32 c, n32 d, n32 e, n32 f, n32 g, n32 h) {
+    rudisha a + 2 * b + 3 * c + 4 * d + 5 * e + 6 * f + 7 * g + 8 * h;
+}
+
+n64 kazi_ya_ulimwengu = &zidisha;
+n64 fib_kielekezi = 0;
+
+n32 fib(n32 n) {
+    kama (n < 2) { rudisha n; }
+    n32 a = fib_kielekezi(n - 1);
+    n32 b = fib_kielekezi(n - 2);
+    rudisha a + b;
+}
+
+n32 tumia(n8* k, n32 x, n32 y) {
+    n32 r = k(x, y);
+    rudisha r;
+}
+
+n32 anza(n32 idadi, n8** hoja) {
+    n64 f = &ongeza;
+    n32 r = f(3, 4);
+    andika("ndani: %d\n", r);
+
+    n32 u = kazi_ya_ulimwengu(6, 7);
+    andika("ulimwengu: %d\n", u);
+
+    andika("kigezo: %d %d\n", tumia(&toa, 10, 3), tumia(&zidisha, 5, 5));
+
+    n64 jedwali[3];
+    jedwali[0] = &ongeza;
+    jedwali[1] = &zidisha;
+    jedwali[2] = &toa;
+    n32 i = 0;
+    wakati (i < 3) {
+        n64 g = jedwali[i];
+        n32 t = g(20, 4);
+        andika("jedwali[%d]: %d\n", i, t);
+        i = i + 1;
+    }
+
+    fib_kielekezi = &fib;
+    n32 fb = fib(15);
+    andika("fib kupitia kielekezi: %d\n", fb);
+
+    n64 n8k = &nane;
+    n32 m = n8k(1, 2, 3, 4, 5, 6, 7, 8);
+    andika("hoja nane: %d\n", m);
+
+    n64 l = &limbikiza;
+    l(40);
+    l(2);
+    andika("w0: %d\n", jumla);
+
+    n64 f2 = &ongeza;
+    andika("sawa: %d %d\n", f == f2, f == jedwali[1]);
+    rudisha r + u;
+}

@@ -233,6 +233,11 @@ n64 mt_fremu_andaa(n32 k, n64* hoja, n32 idadi) {
 
 n64 mt_chombo_cha_hoja[64];
 
+// Anwani ya kazi ndani ya mtafsiri si anwani ya msimbo: ni alama + faharisi
+// ya kazi. Wito kupitia kielekezi huitambua; kielekezi kingine chochote
+// (kwa mfano cha maktaba ya nje) hakiwezi kuitwa hapa na hukataliwa kwa sauti.
+n64 MT_ALAMA_YA_KAZI = 6005340096377651200;   // 0x5357410000000000 ("SWA")
+
 n64 mt_endesha(n32 k, n64* hoja, n32 idadi) {
     n32 kina = 0;
     n64 mwanzo_wa_mrundikano = mt_mrundikano_wapi;
@@ -277,7 +282,21 @@ n64 mt_endesha(n32 k, n64* hoja, n32 idadi) {
             v[lengo] = mt_asili(a, hb, c);
             endelea;
         }
-        kama (amri == IR_WITO) {
+        kama (amri == IR_ANWANI_YA_KAZI) { v[lengo] = MT_ALAMA_YA_KAZI + a; endelea; }
+        kama (amri == IR_WITO_NJE) {
+            andika_kosa("mtafsiri: kazi za nje (nje) zinahitaji kipakiaji cha mfumo\n");
+            wito_wa_mfumo(60, 1, 0, 0, 0, 0, 0);
+        }
+        kama (amri == IR_WITO || amri == IR_WITO_KIELEKEZI) {
+            n32 mwitwa = a;
+            kama (amri == IR_WITO_KIELEKEZI) {
+                n64 kielekezi = v[a] - MT_ALAMA_YA_KAZI;
+                kama (kielekezi < 0 || kielekezi >= kati_idadi_ya_kazi) {
+                    andika_kosa("mtafsiri: wito kupitia kielekezi kisicho cha kazi ya Swa\n");
+                    wito_wa_mfumo(60, 1, 0, 0, 0, 0, 0);
+                }
+                mwitwa = kielekezi;
+            }
             kama (kina + 1 >= MT_UPEO_KINA) {
                 andika_kosa("mtafsiri: kujirudia kwa kina mno\n");
                 wito_wa_mfumo(60, 139, 0, 0, 0, 0, 0);
@@ -292,7 +311,7 @@ n64 mt_endesha(n32 k, n64* hoja, n32 idadi) {
             mt_mrundikano_wa_wito[kina] = mrundikano_huu;
             mt_rejista_pepe_za_wito[kina] = rejista_pepe_hii;
             kina = kina + 1;
-            k = a;
+            k = mwitwa;
             mrundikano_huu = mt_mrundikano_wapi;
             rejista_pepe_hii = mt_rejista_pepe_wapi;
             n64* hb2 = mt_chombo_cha_hoja;

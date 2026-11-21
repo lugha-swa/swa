@@ -20,8 +20,9 @@ husisha { mkusanyaji/mkaguzi.swa }
 // na safu za nambari kamili, vigeu vya ndani na vya ulimwengu, waendeshaji
 // wote wa nambari kamili, kama/wakati/kwa/vunja/endelea, && || ! ?:,
 // wito na kujirudia, mifuatano halisi, andika/andika_kosa, wito_wa_mfumo,
-// tenga, achilia, ukubwa. Kisichomo kwenye wigo (muundo, desimali,
-// vielekezi vya kazi, chagua) hukataliwa KWA SAUTI: "IR: haijaungwa mkono".
+// tenga, achilia, ukubwa, anwani ya kazi (&kazi) na wito kupitia kielekezi,
+// na wito wa kazi za nje (`nje`). Kisichomo kwenye wigo (muundo, desimali,
+// chagua) hukataliwa KWA SAUTI: "IR: haijaungwa mkono".
 // ==========================================================
 
 // ---------------------------------------------------------------
@@ -42,6 +43,9 @@ n32 IR_RUKA_SIVYO = 112;   // ruka mahali b kama v[a] == 0
 n32 IR_WITO = 113;         // lengo = kazi a (hoja: ir_hoja[b..b+c])
 n32 IR_WITO_ASILI = 114;   // lengo = kazi ya asili a (hoja: ir_hoja[b..b+c])
 n32 IR_RUDISHA = 115;      // rudisha v[a] (a = -1: hakuna thamani)
+n32 IR_ANWANI_YA_KAZI = 116;  // lengo = anwani ya kazi a, inayoitwa kwa makubaliano ya C
+n32 IR_WITO_KIELEKEZI = 117;  // lengo = wito wa kielekezi v[a] (hoja: ir_hoja[b..b+c]), makubaliano ya C
+n32 IR_WITO_NJE = 118;        // lengo = kazi ya nje a (kigeni_*) (hoja: ir_hoja[b..b+c])
 
 // Matendo ya IR_BINARI (ir_c)
 n32 IR_JUMLISHA = 1;
@@ -543,7 +547,17 @@ n32 tm_usemi(n32 nodi_hii) {
         rudisha tm_pakia(anwani_hii, tm_usimbaji_wa_kipokezi);
     }
     kama (aina == NODI_KUMBUKA) {  // &x
-        rudisha tm_anwani(nodi_ya_kushoto[nodi_hii]);
+        n32 lengwa_k = nodi_ya_kushoto[nodi_hii];
+        kama (aina_ya_nodi[lengwa_k] == NODI_KITAMBULISHO) {
+            n8* jina_k = tm_jina(lengwa_k);
+            n32 kk = tm_kazi_tafuta(jina_k);
+            kama (kk >= 0 && tm_ndani_tafuta(jina_k) < 0 && tm_ulimwengu_tafuta(jina_k) < 0) {
+                n32 vk = tm_rejista_pepe_mpya();
+                tm_amri(IR_ANWANI_YA_KAZI, vk, kk, -1, 0);
+                rudisha vk;
+            }
+        }
+        rudisha tm_anwani(lengwa_k);
     }
     kama (aina == NODI_ASIMILIA) {
         n32 lengwa = nodi_ya_kushoto[nodi_hii];
@@ -798,8 +812,22 @@ n32 tm_wito(n32 nodi_hii) {
     }
     n32 k = tm_kazi_tafuta(jina);
     kama (k < 0 && (tm_ndani_tafuta(jina) >= 0 || tm_ulimwengu_tafuta(jina) >= 0)) {
-        tm_haijaungwa("wito kupitia kielekezi cha kazi", nodi_hii);
-        rudisha tm_namba(0);
+        // wito kupitia kielekezi: kigeu kinashika anwani ya kazi (makubaliano ya C)
+        n32 vk = tm_usemi(jina_la_nodi);
+        tm_amri(IR_WITO_KIELEKEZI, r, vk, mwanzo, idadi);
+        rudisha tm_sawazisha(r, aina_ya_usemi(nodi_hii));
+    }
+    n32 kn = kigeni_kazi_kwa_jina(jina);
+    kama (k < 0 && kn >= 0) {
+        n32 usimbaji_wa_matokeo = thamani_ya_nodi[kigeni_nodi_ya_kazi[kn]];
+        kama (usimbaji_wa_matokeo != 1280 && tm_inaungwa(usimbaji_wa_matokeo, nodi_hii) == 0) { rudisha tm_namba(0); }
+        n32 w = tm_amri(IR_WITO_NJE, r, kn, mwanzo, idadi);
+        kama (usimbaji_wa_matokeo != 1280) {
+            ir_upana[w] = tm_upana(usimbaji_wa_matokeo);
+            ir_ishara[w] = tm_ishara(usimbaji_wa_matokeo);
+            rudisha tm_sawazisha(r, usimbaji_wa_matokeo);
+        }
+        rudisha r;
     }
     kama (k < 0) {
         andika_kosa("IR: kazi haijulikani: %s\n", jina);
@@ -1113,6 +1141,9 @@ n8* ir_jina_la_amri(n32 a) {
     kama (a == IR_WITO) { rudisha "wito"; }
     kama (a == IR_WITO_ASILI) { rudisha "wito_asili"; }
     kama (a == IR_RUDISHA) { rudisha "rudisha"; }
+    kama (a == IR_ANWANI_YA_KAZI) { rudisha "anwani_ya_kazi"; }
+    kama (a == IR_WITO_KIELEKEZI) { rudisha "wito_kielekezi"; }
+    kama (a == IR_WITO_NJE) { rudisha "wito_nje"; }
     rudisha "?";
 }
 

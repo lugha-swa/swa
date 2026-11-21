@@ -32,7 +32,8 @@ n8 rv_msimbo[16777216];
 n64 rv_wapi = 0;
 
 // marekebisho: aina 1 = jal hadi amri ya IR, 2 = wito wa kazi ya IR
-// (auipc+jalr), 3 = jal hadi msimbo wa mwenyeji, 4 = auipc+jalr hadi mwenyeji
+// (auipc+jalr), 3 = jal hadi msimbo wa mwenyeji, 4 = auipc+jalr hadi mwenyeji,
+// 5 = auipc+addi t0 hadi kibanda cha C cha kazi (anwani ya kazi)
 n64 rv_rk_nafasi[1048576];
 n32 rv_rk_aina[1048576];
 n32 rv_rk_lengo[1048576];
@@ -40,6 +41,9 @@ n32 rv_idadi_ya_rk = 0;
 n64 rv_nafasi_ya_amri[1048576];
 n64 rv_nafasi_ya_kazi[16384];
 n64 rv_mwenyeji[16];               // nafasi za msimbo wa mwenyeji
+// kibanda: kazi ya Swa inayoitwa kwa makubaliano ya C (a0-a7) -- &kazi
+n8 rv_kibanda_kinahitajika[16384];
+n64 rv_nafasi_ya_kibanda[16384];
 
 w0 rv_kosa(n8* ujumbe) {
     andika_kosa("riscv64: %s\n", ujumbe);
@@ -321,6 +325,23 @@ w0 rv_amri(n32 i, n32 k) {
         kama (lengo >= 0) { rv_hifadhi_v(10, lengo); }
         rudisha;
     }
+    kama (amri == IR_ANWANI_YA_KAZI) {
+        rv_kibanda_kinahitajika[a] = 1;
+        rv_rekebisho(5, a);
+        rv_neno(0); rv_neno(0);
+        rv_hifadhi_v(5, lengo);
+        rudisha;
+    }
+    kama (amri == IR_WITO_KIELEKEZI) {
+        kama (c > 8) { rv_kosa("wito kupitia kielekezi: hoja zaidi ya 8"); }
+        n32 h = 0;
+        wakati (h < c) { rv_pakia_v(10 + h, ir_hoja[b + h]); h = h + 1; }
+        rv_pakia_v(6, a);
+        rv_i(0, 6, 0, 1, 103);                           // jalr ra, 0(t1)
+        kama (lengo >= 0) { rv_hifadhi_v(10, lengo); }
+        rudisha;
+    }
+    kama (amri == IR_WITO_NJE) { rv_kosa("kazi za nje (nje) hazijaungwa mkono kwenye --riscv64"); }
     kama (amri == IR_RUDISHA) {
         kama (a >= 0) { rv_pakia_v(10, a); } sivyo { rv_addi(10, 0, 0); }
         rv_mwisho_wa_kazi(k);
@@ -583,6 +604,21 @@ n32 riscv64_zalisha() {
     rv_mwenyeji_wote();
     n32 k = 0;
     wakati (k < kati_idadi_ya_kazi) { rv_kazi(k); k = k + 1; }
+    // vibanda: a0-a7 -> CHOMBO_CHA_HOJA, kisha wito wa kazi; ra huhifadhiwa
+    k = 0;
+    wakati (k < kati_idadi_ya_kazi) {
+        kama (rv_kibanda_kinahitajika[k]) {
+            rv_nafasi_ya_kibanda[k] = rv_wapi;
+            rv_addi(2, 2, 0 - 16); rv_sd(1, 2, 8);
+            rv_weka(28, RV_DATA_VA + RV_CHOMBO_CHA_HOJA);
+            n32 h = 0;
+            wakati (h < 8) { rv_sd(10 + h, 28, h * 8); h = h + 1; }
+            rv_rekebisho(2, k); rv_neno(0); rv_neno(0);
+            rv_ld(1, 2, 8); rv_addi(2, 2, 16);
+            rv_rudi();
+        }
+        k = k + 1;
+    }
 
     // marekebisho
     n32 r = 0;
@@ -593,6 +629,7 @@ n32 riscv64_zalisha() {
         kama (aina == 1) { lengo = rv_nafasi_ya_amri[rv_rk_lengo[r]]; }
         kama (aina == 2) { lengo = rv_nafasi_ya_kazi[rv_rk_lengo[r]]; }
         kama (aina == 3 || aina == 4) { lengo = rv_mwenyeji[rv_rk_lengo[r]]; }
+        kama (aina == 5) { lengo = rv_nafasi_ya_kibanda[rv_rk_lengo[r]]; }
         n64 umbali = lengo - p;
         n64 hifadhi = rv_wapi;
         rv_wapi = p;
@@ -602,8 +639,13 @@ n32 riscv64_zalisha() {
         } sivyo {
             n64 chini = ((umbali & 4095) ^ 2048) - 2048;
             n64 juu = ((umbali - chini) >> 12) & 1048575;
-            rv_neno((juu << 12) | (1 << 7) | 23);        // auipc ra, juu
-            rv_i(chini, 1, 0, 1, 103);                   // jalr ra, chini(ra)
+            kama (aina == 5) {
+                rv_neno((juu << 12) | (5 << 7) | 23);    // auipc t0, juu
+                rv_addi(5, 5, chini);                    // addi t0, t0, chini
+            } sivyo {
+                rv_neno((juu << 12) | (1 << 7) | 23);    // auipc ra, juu
+                rv_i(chini, 1, 0, 1, 103);               // jalr ra, chini(ra)
+            }
         }
         rv_wapi = hifadhi;
         r = r + 1;
