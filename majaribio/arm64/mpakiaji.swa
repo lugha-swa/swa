@@ -1,0 +1,24 @@
+husisha { maktaba/kumbukumbu.swa }
+husisha { maktaba/mfuatano.swa }
+
+// mpakiaji.swa -- hupakia maktaba ya Swa (maktaba.swa) kama NativeActivity
+// ya Android inavyofanya: dlopen, dlsym("anza"), kisha wito kupitia kielekezi.
+
+nje "libdl.so" {
+    n8* fungua_maktaba(n8* njia, n32 bendera) = "dlopen";
+    n8* tafuta_alama(n8* maktaba, n8* jina) = "dlsym";
+    n8* kosa_la_maktaba() = "dlerror";
+}
+
+n32 anza(n32 idadi, n8** hoja) {
+    n8* m = fungua_maktaba(hoja[1], 2);
+    andika("dlopen: %d\n", m != 0);
+    kama (m == 0) { andika_kosa("%s\n", kosa_la_maktaba()); rudisha 1; }
+    n8* k = tafuta_alama(m, "anza");
+    andika("dlsym: %d\n", k != 0);
+    kama (k == 0) { rudisha 2; }
+    n32 r1 = k(6, 7);
+    n32 r2 = k(2, 3);
+    andika("anza: %d %d\n", r1, r2);
+    rudisha 0;
+}

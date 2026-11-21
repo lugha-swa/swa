@@ -30,6 +30,9 @@ Kila amri ina `ir_amri`, `ir_lengo` (rejista pepe ya matokeo au -1), `ir_a`, `ir
 | `mahali` / `ruka` | mahali `a`; ruka hadi mahali `a` |
 | `ruka_kama` / `ruka_sivyo` | ruka hadi mahali `b` kama `v[a] != 0` / `== 0` |
 | `wito` | `lengo = kazi a(v[ir_hoja[b..b+c]])`; matokeo husawazishwa kwa aina ya kurudi |
+| `anwani_ya_kazi` | `lengo = &kazi a` -- anwani inayoitwa kwa makubaliano ya C ya lengo (kibanda kwenye RISC-V 64 na ARM64) |
+| `wito_kielekezi` | `lengo = v[a](v[ir_hoja[b..b+c]])` -- wito kupitia kielekezi, makubaliano ya C, hoja hadi 8 |
+| `wito_nje` | `lengo = kazi ya nje a` (`nje`) -- kupitia GOT inayojazwa na kipakiaji; `--arm64`, `--android`, `--arm64-maktaba` |
 | `wito_asili` | kazi ya asili `a`: `wito_wa_mfumo`, `tenga`, `achilia`, na vipande vya `andika` (sehemu ya maandishi, namba, mfuatano, herufi) |
 | `rudisha` | rudisha `v[a]` (`a = -1`: 0) |
 
@@ -47,4 +50,6 @@ Kazi (`irk_*`) zina amri zao `[irk_mwanzo, irk_mwisho)`, idadi ya rejista pepe, 
 
 Ndani: nambari kamili za upana wote (n, a, b, w), vielekezi na safu za nambari kamili, vigeu vya ndani na vya ulimwengu, waendeshaji wote wa nambari kamili, `kama`/`wakati`/`kwa`/`fanya`, `acha`/`endelea`, `&& || ! ?:`, wito na kujirudia (bila kikomo cha mrundikano wa mtafsiri: wito ni rekodi kwenye mrundikano wake), mifuatano halisi, `andika`/`andika_kosa`, `wito_wa_mfumo`, `tenga`, `ukubwa`.
 
-Nje (hukataliwa kwa sauti, kutoka 2: `IR: haijaungwa mkono: ...`): miundo, desimali, vielekezi vya kazi, `chagua`. Kila kipengele kikiongezwa, programu zinazopita huongezwa kwenye `majaribio/ir/WIGO.txt`.
+Pia ndani: `&kazi` na wito kupitia kielekezi (`mtafsiri.swa` hutambua anwani zake za kazi za Swa pekee), na kazi za `nje` kwenye ARM64.
+
+Nje (hukataliwa kwa sauti, kutoka 2: `IR: haijaungwa mkono: ...`): miundo, desimali, `chagua`. Kila kipengele kikiongezwa, programu zinazopita huongezwa kwenye `majaribio/ir/WIGO.txt`.

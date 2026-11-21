@@ -1,0 +1,21 @@
+; jaribu-android.mapishi -- kazi za nje na maktaba ya pamoja kwenye simu
+; halisi ya Android (arm64-v8a) kupitia adb. Haiko kwenye CI: inahitaji simu
+; iliyounganishwa (`adb devices`).
+;   ./msingi/mjenzi.bin gharama/jaribu-android.mapishi
+saraka jengo
+saraka jengo/android
+endesha msingi/mjenzi.bin gharama/jenga.mapishi > jengo/jenga.towe
+endesha bin/swa --android majaribio/arm64/nje_android.swa > jengo/android/nje_android
+endesha bin/swa --android majaribio/arm64/mpakiaji.swa > jengo/android/mpakiaji
+endesha bin/swa --arm64-maktaba majaribio/arm64/maktaba.swa > jengo/android/libswa.so
+endesha adb shell mkdir -p /data/local/tmp/swa
+endesha adb push -q jengo/android/nje_android jengo/android/mpakiaji jengo/android/libswa.so /data/local/tmp/swa/
+endesha adb shell chmod 755 /data/local/tmp/swa/nje_android /data/local/tmp/swa/mpakiaji
+; libc, liblog, snprintf yenye hoja za ziada, na qsort inayoita kazi ya Swa
+endesha_kosa 7 adb shell /data/local/tmp/swa/nje_android > jengo/android/nje_android.towe
+sawa jengo/android/nje_android.towe majaribio/arm64/nje_android.tarajiwa
+; dlopen + dlsym("anza") ya maktaba ya Swa, kama NativeActivity
+endesha adb shell /data/local/tmp/swa/mpakiaji /data/local/tmp/swa/libswa.so > jengo/android/mpakiaji.towe
+sawa jengo/android/mpakiaji.towe majaribio/arm64/mpakiaji.tarajiwa
+endesha adb shell rm -rf /data/local/tmp/swa
+andika android: majaribio yote yamefaulu

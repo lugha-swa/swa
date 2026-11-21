@@ -1,0 +1,50 @@
+husisha { maktaba/kumbukumbu.swa }
+husisha { maktaba/mfuatano.swa }
+
+// nje_android.swa -- kazi za nje kwenye Android (bin/swa --android): wito wa
+// libc na liblog, na qsort inayoita kazi ya Swa (kibanda cha C) kurudi.
+// Huendeshwa kwenye simu kupitia adb; matokeo yanatarajiwa kwenye
+// majaribio/arm64/nje_android.tarajiwa.
+
+nje "libc.so" {
+    n64 urefu_c(n8* s) = "strlen";
+    n32 linganisha_c(n8* a, n8* b) = "strcmp";
+    w0 panga_c(n8* msingi, a64 idadi, a64 ukubwa, n8* linganisha) = "qsort";
+    n32 andika_kwa_umbo(n8* chombo, a64 ukubwa, n8* umbo, ...) = "snprintf";
+}
+
+nje "liblog.so" {
+    n32 andika_kumbukumbu(n32 kipaumbele, n8* lebo, n8* ujumbe) = "__android_log_write";
+}
+
+n32 linganisha_namba(n8* a, n8* b) {
+    n32* x = a;
+    n32* y = b;
+    kama (x[0] < y[0]) { rudisha 0 - 1; }
+    kama (x[0] > y[0]) { rudisha 1; }
+    rudisha 0;
+}
+
+n32 orodha[8];
+n8 chombo[64];
+
+n32 anza(n32 idadi, n8** hoja) {
+    n64 urefu = urefu_c("habari ya simu");
+    andika("strlen: %d\n", urefu);
+    andika("strcmp: %d %d\n", linganisha_c("swa", "swa") == 0, linganisha_c("a", "b") < 0);
+
+    orodha[0] = 42; orodha[1] = 7; orodha[2] = 19; orodha[3] = 0 - 5;
+    orodha[4] = 100; orodha[5] = 3; orodha[6] = 7; orodha[7] = 64;
+    panga_c(orodha, 8, 4, &linganisha_namba);
+    andika("qsort:");
+    n32 i = 0;
+    wakati (i < 8) { andika(" %d", orodha[i]); i = i + 1; }
+    andika("\n");
+
+    andika_kwa_umbo(chombo, 64, "%d-%d-%d", 1, 22, 333);
+    andika("snprintf: %s\n", chombo);
+
+    n32 r = andika_kumbukumbu(4, "swa", "habari kutoka Swa kwenye Android");
+    andika("log: %d\n", r > 0);
+    rudisha 7;
+}
