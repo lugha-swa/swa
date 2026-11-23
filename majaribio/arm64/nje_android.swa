@@ -11,6 +11,7 @@ nje "libc.so" {
     n32 linganisha_c(n8* a, n8* b) = "strcmp";
     w0 panga_c(n8* msingi, a64 idadi, a64 ukubwa, n8* linganisha) = "qsort";
     n32 andika_kwa_umbo(n8* chombo, a64 ukubwa, n8* umbo, ...) = "snprintf";
+    d64 desimali_kutoka_maandishi(n8* s) = "atof";
 }
 
 nje "liblog.so" {
@@ -43,6 +44,10 @@ n32 anza(n32 idadi, n8** hoja) {
 
     andika_kwa_umbo(chombo, 64, "%d-%d-%d", 1, 22, 333);
     andika("snprintf: %s\n", chombo);
+
+    n32 kamili = desimali_kutoka_maandishi("42.9");
+    n32 hasi = desimali_kutoka_maandishi("-7.6");
+    andika("atof (d64 -> n32): %d %d\n", kamili, hasi);
 
     n32 r = andika_kumbukumbu(4, "swa", "habari kutoka Swa kwenye Android");
     andika("log: %d\n", r > 0);

@@ -820,6 +820,17 @@ n32 tm_wito(n32 nodi_hii) {
     n32 kn = kigeni_kazi_kwa_jina(jina);
     kama (k < 0 && kn >= 0) {
         n32 usimbaji_wa_matokeo = thamani_ya_nodi[kigeni_nodi_ya_kazi[kn]];
+        // matokeo ya desimali (d32/d64, mf. mahali pa mguso) hukatwa kuwa
+        // namba kamili mara baada ya wito, kama C ikigawa desimali kwa kigeu
+        // cha namba; IR haina desimali bado, kwa hiyo hii ndiyo matumizi pekee
+        kama (usimbaji_wa_matokeo > 0 && tm_ni_kielekezi(usimbaji_wa_matokeo) == 0 && ni_desimali_usimbaji(usimbaji_wa_matokeo)) {
+            n32 wd = tm_amri(IR_WITO_NJE, r, kn, mwanzo, idadi);
+            ir_upana[wd] = 8;
+            ir_ishara[wd] = 1;
+            ir_namba[wd] = 2;
+            kama (ukubwa_kutoka_usimbaji(usimbaji_wa_matokeo) == 4) { ir_namba[wd] = 1; }
+            rudisha r;
+        }
         kama (usimbaji_wa_matokeo != 1280 && tm_inaungwa(usimbaji_wa_matokeo, nodi_hii) == 0) { rudisha tm_namba(0); }
         n32 w = tm_amri(IR_WITO_NJE, r, kn, mwanzo, idadi);
         kama (usimbaji_wa_matokeo != 1280) {
@@ -1098,7 +1109,19 @@ n32 teremsha(n32 nodi_ya_programu) {
         kama (aina_ya_nodi[nodi_hii] == NODI_TANGAZO_ULIMWENGU && nodi_ya_kulia[nodi_hii] != -1) {
             n32 g = tm_ulimwengu_tafuta(tm_jina(nodi_ya_kushoto[nodi_hii]));
             kama (g >= 0) {
-                n32 v = tm_usemi(nodi_ya_kulia[nodi_hii]);
+                // kianzio cha ulimwengu ni halisi yenye toa-unari wa hiari
+                // (kama --programu); mkaguzi haipi aina toa-unari hapa,
+                // kwa hiyo hushughulikiwa moja kwa moja kwa aina ya kigeu
+                n32 kianzio_h = nodi_ya_kulia[nodi_hii];
+                n32 v = 0;
+                kama (aina_ya_nodi[kianzio_h] == NODI_TOFAUTI && nodi_ya_kushoto[kianzio_h] == -1 && aina_ya_nodi[nodi_ya_kulia[kianzio_h]] == NODI_NAMBARI) {
+                    n32 usimbaji_g = thamani_ya_nodi[nodi_hii];
+                    n32 chanya = tm_usemi(nodi_ya_kulia[kianzio_h]);
+                    v = tm_rejista_pepe_mpya();
+                    n32 ih = tm_amri(IR_UNARI, v, chanya, -1, IR_HASI);
+                    ir_upana[ih] = tm_upana(usimbaji_g);
+                    ir_ishara[ih] = tm_ishara(usimbaji_g);
+                } sivyo { v = tm_usemi(kianzio_h); }
                 n32 anwani_hii = tm_rejista_pepe_mpya();
                 n32 a = tm_amri(IR_ANWANI, anwani_hii, -1, -1, 0);
                 ir_namba[a] = kati_anwani_ya_cha_ulimwengu[g];
