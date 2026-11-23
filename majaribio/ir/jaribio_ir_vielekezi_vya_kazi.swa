@@ -4,8 +4,9 @@ husisha { maktaba/mfuatano.swa }
 // jaribio_ir_vielekezi_vya_kazi.swa -- &kazi na wito kupitia kielekezi
 // (vipimo-vya-lugha.md 4.3) kwenye IR: kielekezi kwenye kigeu cha ndani, cha
 // ulimwengu (na kianzio chake), kigezo, safu ya vielekezi, kujirudia kupitia
-// kielekezi, hoja 8, na kazi ya w0. Matokeo ya wito huhifadhiwa kwenye
-// kigeu chenye aina kabla ya kutumika.
+// kielekezi, hoja 8, kazi ya w0, na matokeo ya biti 64 (namba na
+// kielekezi). Matokeo ya wito huhifadhiwa kwenye kigeu chenye aina kabla ya
+// kutumika.
 
 n32 jumla = 0;
 
@@ -13,6 +14,8 @@ n32 ongeza(n32 a, n32 b) { rudisha a + b; }
 n32 zidisha(n32 a, n32 b) { rudisha a * b; }
 n32 toa(n32 a, n32 b) { rudisha a - b; }
 w0 limbikiza(n32 x) { jumla = jumla + x; }
+n64 kubwa(n64 a) { rudisha a * 1000000; }
+n8* salamu() { rudisha "habari kutoka kielekezi"; }
 
 n32 nane(n32 a, n32 b, n32 c, n32 d, n32 e, n32 f, n32 g, n32 h) {
     rudisha a + 2 * b + 3 * c + 4 * d + 5 * e + 6 * f + 7 * g + 8 * h;
@@ -70,5 +73,13 @@ n32 anza(n32 idadi, n8** hoja) {
 
     n64 f2 = &ongeza;
     andika("sawa: %d %d\n", f == f2, f == jedwali[1]);
+
+    // matokeo ya biti 64 (namba kubwa na kielekezi) hayakatwi kuwa biti 32
+    n64 kb = &kubwa;
+    n64 v64 = kb(5000000);
+    andika("biti 64: %d\n", v64 / 1000000000);
+    n64 sl = &salamu;
+    n8* ujumbe = sl();
+    andika("kielekezi: %s\n", ujumbe);
     rudisha r + u;
 }
