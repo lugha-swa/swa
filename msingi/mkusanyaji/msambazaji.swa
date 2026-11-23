@@ -4170,6 +4170,15 @@ w0 urudufu_batilisha_zenye_jina(n8* jina) {
     urudufu_inapatikana_idadi = w;
 }
 
+// Je, `nodi` iko ndani ya mti wa usemi `mzizi` (au ni mzizi wenyewe)?
+n32 urudufu_iko_ndani(n32 mzizi, n32 nodi) {
+    kama (mzizi == -1) { rudisha 0; }
+    kama (mzizi == nodi) { rudisha 1; }
+    kama (hamisha_nje_ni_operesheni(mzizi) == 0) { rudisha 0; }
+    kama (urudufu_iko_ndani(nodi_ya_kushoto[mzizi], nodi)) { rudisha 1; }
+    rudisha urudufu_iko_ndani(nodi_ya_kulia[mzizi], nodi);
+}
+
 n32 urudufu_tafuta_faharasa(n32 usemi) {
     n32 i = 0;
     wakati (i < urudufu_inapatikana_idadi) {
@@ -4282,6 +4291,20 @@ w0 urudufu_chakata(n32 nodi_inayoibeba, n32 ni_kushoto, n32 juu) {
             } sivyo {
                 nne_ya_nodi[tangazo] = kwanza_taarifa;
                 nne_ya_nodi[kitangulizi] = tangazo;
+            }
+
+            // Tokeo la kwanza sasa ni kianzio cha tangazo jipya. Wagombea
+            // waliosajiliwa NDANI yake (mf. "2*r" ndani ya "2*r - 1")
+            // wamehamia pamoja nalo: taarifa yao ya ngazi ya juu sasa ni
+            // tangazo hili, ili kigezo chochote cha muda kitakachotokana nao
+            // kitangazwe KABLA yake. Bila hivi "t1 = 2*r" liliwekwa baada ya
+            // "t0 = t1 - 1" -- t0 ilisoma t1 kabla ya kupewa thamani.
+            n32 mg = 0;
+            wakati (mg < urudufu_inapatikana_idadi) {
+                kama (mg != faharasa && urudufu_iko_ndani(urudufu_inapatikana_nodi[faharasa], urudufu_inapatikana_nodi[mg])) {
+                    urudufu_inapatikana_taarifa[mg] = tangazo;
+                }
+                mg = mg + 1;
             }
 
             n32 marejeo1 = nodi_mpya(NODI_KITAMBULISHO, usimbaji, -1, -1);
