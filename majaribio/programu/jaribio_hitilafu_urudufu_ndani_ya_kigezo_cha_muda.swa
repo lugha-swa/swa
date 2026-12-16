@@ -1,0 +1,17 @@
+// jaribio_hitilafu_urudufu_ndani_ya_kigezo_cha_muda.swa -- "2 * r - 1" hurudiwa
+// (kigezo cha muda t0), kisha "2 * r" hurudiwa tena ndani ya "2 * r + 1". Tokeo
+// la kwanza la "2 * r" sasa liko ndani ya tangazo la t0, kwa hiyo t1 lazima
+// litangazwe KABLA ya t0. Zamani t1 liliwekwa baada yake: x86-64 ilisoma t1
+// ambayo haijapewa thamani (jibu baya kimya) na IR ilikataa jina __scse_t1.
+// alfa(3, 2, 5) = 255, alfa(4, 0, 5) = 248; (255 + 248) % 200 = 103.
+n32 alfa(n32 dx, n32 dy, n32 r) {
+    n32 a = 2 * dx + 1;
+    n32 b = 2 * dy + 1;
+    n32 d = a * a + b * b;
+    n32 ndani = (2 * r - 1) * (2 * r - 1);
+    n32 nje_ya = (2 * r + 1) * (2 * r + 1);
+    kama (d <= ndani) { rudisha 255; }
+    kama (d >= nje_ya) { rudisha 0; }
+    rudisha (nje_ya - d) * 255 / (nje_ya - ndani);
+}
+n32 anza() { rudisha (alfa(3, 2, 5) + alfa(4, 0, 5)) % 200; }
