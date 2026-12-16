@@ -1115,6 +1115,8 @@ w0 andika_vuta_x1_d64() { andika_baiti(242); andika_baiti(15); andika_baiti(16);
 w0 andika_hamisha_biti_r0d_x0() { andika_baiti(102); andika_baiti(15); andika_baiti(126); andika_baiti(192); }
 // hamisha_x r0, xmm0 -- biti zote 64 za xmm0 -> r0 (66 48 0F 7E C0)
 w0 andika_hamisha_biti_r0_x0() { andika_baiti(102); andika_baiti(72); andika_baiti(15); andika_baiti(126); andika_baiti(192); }
+// hamisha r0d, r0d (89 C0) -- husafisha biti 32 hadi 63 za r0
+w0 andika_hamisha_r0d_r0d() { andika_baiti(137); andika_baiti(192); }
 // jumlisha r0d, r0d (01 C0) na jumlisha r0, r0 (48 01 C0)
 w0 andika_jumlisha_r0d_r0d() { andika_baiti(1); andika_baiti(192); }
 w0 andika_jumlisha_r0_r0() { andika_baiti(72); andika_baiti(1); andika_baiti(192); }
@@ -2453,6 +2455,25 @@ w0 sawazisha_r0d_kwa_usimbaji(n32 usimbaji) {
     // uk>=4: r0d tayari ni sahihi -- "hamisha r0d,..." hupanua kwa sifuri
     // hadi r0 kiotomatiki (ABI ya x86-64), na uk==8 hutumia r0 yote
     // moja kwa moja tayari.
+}
+
+// Thamani ya kurudi ikatwe na kupanuliwa hadi upana wa aina ya kazi.
+// Mpigaji huiamini r0 nzima (panua_ishara_ndogo haipanui wito), hivyo
+// kazi ya n32 iliyorudisha n64 ilipitisha biti 33 hadi 64 (#417).
+// Usemi wenye aina ile ile ya kazi uko sawa tayari -- isipokuwa
+// hesabu ya n8/n16, ambayo hufanyika kwa biti 32 na inaweza kufurika.
+w0 sawazisha_matokeo(n32 usemi, n32 usimbaji_wa_kazi) {
+    kama (usimbaji_wa_kazi <= 0) { rudisha; }
+    kama (ni_desimali_usimbaji(usimbaji_wa_kazi)) { rudisha; }
+    n32 upana_wa_baiti = ukubwa_kutoka_usimbaji(usimbaji_wa_kazi);
+    kama (upana_wa_baiti >= 8) { rudisha; }
+    n32 usimbaji = aina_ya_usemi(usemi);
+    kama (usimbaji == USIMBAJI_ULINGANISHI) { rudisha; }  // 0 au 1
+    kama (upana_wa_baiti == 4) { kama (usimbaji == usimbaji_wa_kazi) { rudisha; } }
+    sawazisha_r0d_kwa_usimbaji(usimbaji_wa_kazi);
+    kama (ni_bila_ishara_usimbaji(usimbaji_wa_kazi)) {
+        kama (upana_wa_baiti == 4) { andika_hamisha_r0d_r0d(); }
+    } sivyo { andika_cdqe(); }
 }
 
 // Je, usimbaji huu ni mgombea salama wa kudumu kwenye rejesta? PEKEE
@@ -5161,6 +5182,7 @@ w0 uzalishaji_taarifa(n32 nodi, n32 nodi_ya_kazi) {
                 // hadi sifuri kwa kazi ya n32; kamili inapandishwa hadi
                 // d64 kwa kazi ya d64 (C-semantiki).
                 badili_mpaka_wa_desimali(usemi, thamani_ya_nodi[nodi_ya_kazi]);
+                sawazisha_matokeo(usemi, thamani_ya_nodi[nodi_ya_kazi]);
             }
         }
         // Rudisha (vuta) rejesta za kudumu KABLA ya ondoka -- kinyume
