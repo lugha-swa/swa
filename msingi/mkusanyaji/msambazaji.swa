@@ -417,6 +417,36 @@ n32 kataa_neno_muhimu(Msambazaji* p) {
     rudisha 1;
 }
 
+// Soma `[ukubwa]` ya tangazo la safu, kuanzia `[` hadi baada ya `]`.
+// Rudisha ukubwa (1 hadi 2147483647) au -1 baada ya kosa. Zamani kila
+// tokeni iligeuzwa kuwa namba bila kuangaliwa: x[N] ilipata ukubwa wa
+// msimbo wa herufi N toa 48, yaani 30 (#418).
+n32 soma_ukubwa_wa_safu(Msambazaji* p) {
+    sogeza(p);  // ruka '['
+    n64 ukubwa = 0;
+    n32 i = 0;
+    wakati (i < p->sasa.urefu) {
+        n32 tarakimu = p->sasa.mwanzo[i];
+        tarakimu = tarakimu - 48;
+        kama (tarakimu < 0 || tarakimu > 9 || ukubwa > 2147483647) { ukubwa = 0; acha; }
+        ukubwa = ukubwa * 10 + tarakimu;
+        i = i + 1;
+    }
+    kama (ukubwa == 0 || ukubwa > 2147483647) {
+        andika_kosa("kosa: mstari %d: ukubwa wa safu lazima uwe namba halisi kuanzia 1 hadi 2147483647\n", p->sasa.mstari);
+        p->kosa = 1;
+        rudisha -1;
+    }
+    sogeza(p);
+    kama (neno_ni(&p->sasa, "]") == 0) {
+        andika_kosa("kosa: mstari %d: ukubwa wa safu lazima ufuatwe na ']'\n", p->sasa.mstari);
+        p->kosa = 1;
+        rudisha -1;
+    }
+    sogeza(p);
+    rudisha ukubwa;
+}
+
 // -------------------------------------------------------
 // Badilisha tokeni ya nambari kuwa thamani n32
 // -------------------------------------------------------
@@ -1106,20 +1136,8 @@ n32 changanua_taarifa_tangazo(Msambazaji* p) {
                     kama ((p->sasa.mwanzo[0] < 65 || p->sasa.mwanzo[0] == 91 || p->sasa.mwanzo[0] == 93 || p->sasa.mwanzo[0] == 123 || p->sasa.mwanzo[0] == 125)) {
                         kama (neno_ni(&p->sasa, "[")) {
                             safu_ilipo = 1;
-                            sogeza(p);
-                            kama (p->sasa.urefu > 0) {
-                                // Halisi ya herufi kama ukubwa: kataa kwa sauti.
-                                kama (p->sasa.mwanzo[0] == 39) {
-                                    andika_kosa("kosa: halisi ya herufi haijaungwa mkono\n");
-                                    p->kosa = 1;
-                                    rudisha -1;
-                                }
-                                ukubwa_wa_safu = neno_kwa_nambari(p->sasa.mwanzo, p->sasa.urefu);
-                                sogeza(p);
-                            }
-                            kama ((p->sasa.mwanzo[0] < 65 || p->sasa.mwanzo[0] == 91 || p->sasa.mwanzo[0] == 93 || p->sasa.mwanzo[0] == 123 || p->sasa.mwanzo[0] == 125)) {
-                                kama (neno_ni(&p->sasa, "]")) { sogeza(p); }
-                            }
+                            ukubwa_wa_safu = soma_ukubwa_wa_safu(p);
+                            kama (ukubwa_wa_safu < 0) { rudisha -1; }
                         }
                     }
 
@@ -2234,35 +2252,8 @@ n32 changanua_kazi(Msambazaji* p) {
             kama ((p->sasa.mwanzo[0] < 65 || p->sasa.mwanzo[0] == 91 || p->sasa.mwanzo[0] == 93 || p->sasa.mwanzo[0] == 123 || p->sasa.mwanzo[0] == 125)) {
                 kama (neno_ni(&p->sasa, "[")) {
                     safu_ilipo = 1;
-                    sogeza(p);  // ruka '['
-                    kama (p->sasa.urefu > 0) {
-                        // Halisi ya herufi kama ukubwa: kataa kwa sauti.
-                        kama (p->sasa.mwanzo[0] == 39) {
-                            andika_kosa("kosa: halisi ya herufi haijaungwa mkono\n");
-                            p->kosa = 1;
-                            rudisha -1;
-                        }
-                        ukubwa_wa_safu = neno_kwa_nambari(p->sasa.mwanzo, p->sasa.urefu);
-                        sogeza(p);  // ruka ukubwa
-                    }
-                    kama (neno_ni(&p->sasa, "]")) { sogeza(p); }  // ruka ']'
-                }
-            }
-            kama (p->sasa.urefu == 1) {
-                kama (neno_ni(&p->sasa, "[")) {
-                    safu_ilipo = 1;
-                    sogeza(p);
-                    kama (p->sasa.urefu > 0) {
-                        // Halisi ya herufi kama ukubwa: kataa kwa sauti.
-                        kama (p->sasa.mwanzo[0] == 39) {
-                            andika_kosa("kosa: halisi ya herufi haijaungwa mkono\n");
-                            p->kosa = 1;
-                            rudisha -1;
-                        }
-                        ukubwa_wa_safu = neno_kwa_nambari(p->sasa.mwanzo, p->sasa.urefu);
-                        sogeza(p);
-                    }
-                    kama (neno_ni(&p->sasa, "]")) { sogeza(p); }
+                    ukubwa_wa_safu = soma_ukubwa_wa_safu(p);
+                    kama (ukubwa_wa_safu < 0) { rudisha -1; }
                 }
             }
             n32 kianzio = -1;
