@@ -3,7 +3,7 @@
 // Jenereta ni xorshift64* (Vigna): hali ya biti 64, kipindi 2^64 - 1.
 // Thamani ya kuanzia ile ile hutoa mfuatano ule ule -- kwa majaribio yanayozalika
 // upya. nasibu_kutoka_mfumo() huchukua thamani ya kuanzia kutoka kiini
-// (getrandom(2), mfumo 318) kwa matokeo tofauti kila mara.
+// (mfumo_nasibu) kwa matokeo tofauti kila mara.
 
 n64 nasibu_hali = 88172645463325252;
 
@@ -14,11 +14,11 @@ w0 nasibu_anzisha(n64 thamani_ya_kuanzia) {
     nasibu_hali = thamani_ya_kuanzia;
 }
 
-// Thamani ya kuanzia kutoka kiini. Hurudisha 1 ikifaulu, 0 kama getrandom
-// haikupatikana (thamani ya sasa inabaki).
+// Thamani ya kuanzia kutoka kiini. Hurudisha 1 ikifaulu, 0 kama baiti
+// za nasibu hazikupatikana (thamani ya sasa inabaki).
 n32 nasibu_kutoka_mfumo() {
     n64* b = tenga(8);
-    n64 n = wito_wa_mfumo(318, b, 8, 0, 0, 0, 0);
+    n64 n = mfumo_nasibu(b, 8);
     kama (n != 8) { rudisha 0; }
     nasibu_anzisha(b[0]);
     rudisha 1;

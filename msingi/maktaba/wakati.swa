@@ -1,12 +1,10 @@
-// wakati.swa -- wakati wa mfumo, kwa syscalls za Linux (bila libc).
-//
-// clock_gettime(2) = mfumo 228: hujaza { sekunde, nanosekunde }.
-//   saa 0 (CLOCK_REALTIME)  -- wakati halisi tangu 1970-01-01
-//   saa 1 (CLOCK_MONOTONIC) -- hauendi nyuma; kwa kupima muda
+// wakati.swa -- wakati wa mfumo, juu ya mfumo_saa (mfumo.swa).
+//   saa 0 -- wakati halisi tangu 1970-01-01
+//   saa 1 -- hauendi nyuma; kwa kupima muda
 
 n64 wakati_saa(n64 saa, n64* nanosekunde) {
     n64* ts = tenga(16);
-    wito_wa_mfumo(228, saa, ts, 0, 0, 0, 0);
+    mfumo_saa(saa, ts);
     kama (nanosekunde != 0) { *nanosekunde = ts[1]; }
     rudisha ts[0];
 }
