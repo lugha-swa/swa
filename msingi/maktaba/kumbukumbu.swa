@@ -479,25 +479,24 @@ n8* badili(n8* p, n64 ukubwa) {
 
 // ==========================================================
 // Usomaji wa desimali halisi -- badala ya strtod (libc)
-// biti_ya_d64_swa: mfuatano [-]z.z -> baiti za d64 (IEEE 754)
-// (majina ya kigeu hayawezi kuwa herufi za aina: N A B D W)
+// biti_ya_d64_swa: mfuatano [-]z.z -> biti za d64 (IEEE 754)
 //
-// lugha-swa/swa#188: tarakimu za kasoro (baada ya nukta) zaidi ya 10
-// zilisababisha `hesabu * 2^hamisha` kuzidi n64 (baiti 64) KIMYA --
-// neno la tarakimu 11+ za kasoro lilitoa THAMANI ISIYOHUSIANA KABISA,
-// si kosa dogo la mzunguko wa mwisho. Uthibitisho wa hesabu: baada ya
-// "Kuinua hesabu" (hapo chini) hesabu iko [nene, 2*nene); hatua ya
-// kwanza ya kuzidisha kwa kugawanywa (2^26) inahitaji
-// `2*nene*2^26 < 2^63` (n64 ni ya ishara) => `nene < 2^36` =>
-// idadi_k <= 10 (10^10 < 2^36 < 10^11). Zaidi ya tarakimu 10,
-// tarakimu za ziada sasa zinaachwa (zimekatwa) badala ya kusababisha
-// kufurika kimya -- d64 yenyewe ina usahihi wa takriban tarakimu
-// 15-17 tu kwa vyovyote vile, kwa hiyo tarakimu 10 za kwanza
-// zilizohifadhiwa kwa uangalifu ni bora zaidi ya thamani isiyohusiana
-// kabisa iliyotolewa hapo awali.
+// Thamani kamili ni namba/nene, ambapo nene = 10^(tarakimu baada ya
+// nukta). Zote mbili huhifadhiwa kama namba kubwa (vipande vya msingi
+// 10^9, cha chini kwanza), kwa hiyo hakuna tarakimu inayokatwa wala
+// kufurika, na mzunguko wa mwisho ni wa thamani iliyo karibu zaidi
+// (zikilingana: yenye biti ya mwisho 0). Zamani tarakimu za kasoro
+// baada ya ya kumi zilitupwa (#188) na namba kubwa ilifurika (#415).
+//
+// Kikomo: d64 ndogo kabisa huamuliwa na tarakimu 1075 baada ya nukta.
+// Zaidi ya BITI_D64_KASORO_KIKOMO, tarakimu isiyo sifuri huongeza moja
+// mwishoni -- inatosha kuvunja ulinganifu wa nusu. Namba nzima kubwa
+// kuliko d64 yoyote (tarakimu 310+) ni ukomo (inf).
 // ==========================================================
 
-n32 BITI_D64_KASORO_KIKOMO = 10;
+n32 BITI_D64_KASORO_KIKOMO = 1080;
+n32 BITI_D64_NZIMA_KIKOMO = 309;
+n64 BITI_D64_MSINGI = 1000000000;
 
 n64 p2_kwa(n32 kubwa) {
     n64 thamani = 1;
@@ -509,93 +508,127 @@ n64 p2_kwa(n32 kubwa) {
     rudisha thamani;
 }
 
+// x = x * kizidishi + nyongeza, kwa vipande n
+w0 namba_kubwa_zidisha(n64* x, n32 n, n64 kizidishi, n64 nyongeza) {
+    n64 baki = nyongeza;
+    n32 i = 0;
+    wakati (i < n) {
+        n64 t = x[i] * kizidishi + baki;
+        baki = t / BITI_D64_MSINGI;
+        x[i] = t - baki * BITI_D64_MSINGI;
+        i = i + 1;
+    }
+}
+
+// -1, 0 au 1 kwa x < y, x == y, x > y
+n32 namba_kubwa_linganisha(n64* x, n64* y, n32 n) {
+    n32 i = n;
+    wakati (i > 0) {
+        i = i - 1;
+        kama (x[i] < y[i]) { rudisha -1; }
+        kama (x[i] > y[i]) { rudisha 1; }
+    }
+    rudisha 0;
+}
+
+// x = x - y (x >= y)
+w0 namba_kubwa_toa(n64* x, n64* y, n32 n) {
+    n64 deni = 0;
+    n32 i = 0;
+    wakati (i < n) {
+        n64 t = x[i] - y[i] - deni;
+        deni = 0;
+        kama (t < 0) { t = t + BITI_D64_MSINGI; deni = 1; }
+        x[i] = t;
+        i = i + 1;
+    }
+}
+
 n64 biti_ya_d64_swa(n8* herufi, n32 u) {
-    n64 alama = 0;
+    n64 namba[160];
+    n64 nene[160];
     n32 fasi = 0;
-    kama (herufi[fasi] == 45) { alama = 1; fasi = fasi + 1; }
-    n64 nzima = 0;
+    n64 alama = 0;
+    kama (herufi[0] == 45) { alama = p2_kwa(63); fasi = 1; }
+    wakati (fasi < u && herufi[fasi] == 48) { fasi = fasi + 1; }
+
+    // Vipande vinavyohitajika: tarakimu zote, na nafasi ya kuzidisha kwa 2
+    n32 n = (u - fasi) / 9 + 2;
+    kama (n > 160) { n = 160; }
+    n32 i = 0;
+    wakati (i < n) { namba[i] = 0; nene[i] = 0; i = i + 1; }
+    nene[0] = 1;
+
+    n32 tarakimu = 0;
+    n32 si_sifuri = 0;
     wakati (fasi < u && herufi[fasi] != 46) {
-        nzima = nzima * 10 + (herufi[fasi] - 48);
+        tarakimu = tarakimu + 1;
+        si_sifuri = 1;
+        kama (tarakimu <= BITI_D64_NZIMA_KIKOMO) { namba_kubwa_zidisha(namba, n, 10, herufi[fasi] - 48); }
         fasi = fasi + 1;
     }
-    n64 kasoro = 0;
-    n64 idadi_k = 0;
-    kama (fasi < u && herufi[fasi] == 46) {
-        fasi = fasi + 1;
-        wakati (fasi < u) {
-            // lugha-swa/swa#188: tarakimu za ziada zaidi ya kikomo
-            // (baada ya idadi_k kufika BITS_D64_KASORO_KIKOMO)
-            // huachwa (kutwaliwa/kusomwa kutoka kwenye neno, lakini
-            // hazihesabiwi) badala ya kuruhusu kasoro/nene kuzidi
-            // n64 kimya -- angalia maelezo kamili juu ya faili hili.
-            kama (idadi_k < BITI_D64_KASORO_KIKOMO) {
-                kasoro = kasoro * 10 + (herufi[fasi] - 48);
-                idadi_k = idadi_k + 1;
-            }
-            fasi = fasi + 1;
-        }
-    }
-    // nene = 10^idadi_k
-    n64 nene = 1;
-    n32 kihesabu = 0;
-    wakati (kihesabu < idadi_k) { nene = nene * 10; kihesabu = kihesabu + 1; }
-    // hesabu = nzima * nene + kasoro  (thamani = hesabu / nene)
-    n64 hesabu = nzima * nene + kasoro;
-    kama (hesabu == 0) { rudisha 0; }
-
-    // kizio: kubwa zaidi kama 2^kizio <= hesabu/nene < 2^(kizio+1)
-    n64 urefu_juu = 0; n64 muda = hesabu;
-    wakati (muda > 0) { muda = muda / 2; urefu_juu = urefu_juu + 1; }
-    n64 urefu_chini = 0; muda = nene;
-    wakati (muda > 0) { muda = muda / 2; urefu_chini = urefu_chini + 1; }
-    n64 kizio = urefu_juu - urefu_chini;
-    kama (kizio >= 0) {
-        // kurekebisha chini: kama hesabu/nene < 2^kizio, punguza
-        n64 p2m = p2_kwa(kizio);
-        kama (hesabu < nene * p2m) { kizio = kizio - 1; }
-    } sivyo {
-        // kizio hasi (v < 1): linganisha hesabu * 2^m < nene, m = -kizio
-        n64 m = 0 - kizio;
-        n64 q = 1;
-        n32 mf = 0;
-        wakati (mf < m) { q = q * 2; mf = mf + 1; }
-        kama (hesabu * q < nene) { kizio = kizio - 1; }
-    }
-    // Kuinua hesabu hadi [nene, 2*nene) -- hesabu/nene sasa ni
-    // 2^(kizio+d); kizio yenyewe inabaki kielelezo cha thamani asilia.
-    n64 d = 0;
-    wakati (hesabu < nene) {
-        hesabu = hesabu * 2;
-        d = d + 1;
-    }
-
-    // pacha = (hesabu/nene - 2^(kizio+d)) * 2^(52-kizio-d)
-    //       = hesabu * 2^(52-kizio-d) / nene - 2^52
-    n64 hamisha = 52 - (kizio + d);
-    kama (hamisha < 0) { hamisha = 0; }
-    kama (hamisha > 52) { hamisha = 52; }
     n64 p52 = p2_kwa(52);
-    n64 pacha = 0;
-    kama (hamisha <= 26) {
-        n64 p2s = p2_kwa(hamisha);
-        pacha = (hesabu * p2s) / nene - p52;
-    } sivyo {
-        // Gawanya kuzidisha ili kuepuka kuzidi baiti 64:
-        // hesabu*2^hamisha = (hi*nene + salio) * 2^(hamisha-26)
-        n64 p2a = p2_kwa(26);
-        n64 p2b = p2_kwa(hamisha - 26);
-        n64 hi = (hesabu * p2a) / nene;
-        n64 salio = hesabu * p2a - hi * nene;
-        pacha = hi * p2b + (salio * p2b) / nene - p52;
+    n64 ukomo = 2047 * p52;
+    kama (tarakimu > BITI_D64_NZIMA_KIKOMO) { rudisha alama + ukomo; }
+
+    fasi = fasi + 1;
+    tarakimu = 0;
+    n64 mabaki = 0;
+    wakati (fasi < u) {
+        tarakimu = tarakimu + 1;
+        kama (herufi[fasi] != 48) { si_sifuri = 1; }
+        kama (tarakimu <= BITI_D64_KASORO_KIKOMO) {
+            namba_kubwa_zidisha(namba, n, 10, herufi[fasi] - 48);
+            namba_kubwa_zidisha(nene, n, 10, 0);
+        } sivyo { kama (herufi[fasi] != 48) { mabaki = 1; } }
+        fasi = fasi + 1;
+    }
+    kama (si_sifuri == 0) { rudisha alama; }
+    kama (mabaki != 0) {
+        namba_kubwa_zidisha(namba, n, 10, 1);
+        namba_kubwa_zidisha(nene, n, 10, 0);
     }
 
-    // bits: alama << 63 | (kizio + 1023) << 52 | pacha
-    n64 p63 = p2_kwa(63);
-    n64 biti = 0;
-    kama (alama == 1) { biti = biti + p63; }
-    biti = biti + (kizio + 1023) * p52;
-    biti = biti + (pacha - (pacha / p52) * p52);
-    rudisha biti;
+    // kizio: 2^kizio <= thamani < 2^(kizio+1). Thamani ndogo kuliko d64
+    // ya kawaida (2^-1022) hubaki na kizio hicho na biti chache zaidi.
+    n64 kizio = 0;
+    wakati (kizio > -1022 && namba_kubwa_linganisha(namba, nene, n) < 0) {
+        namba_kubwa_zidisha(namba, n, 2, 0);
+        kizio = kizio - 1;
+    }
+    // Panda mara mbili ya nene hadi ipite namba, kisha rudi hatua moja
+    // kwa kuanza na biti ya kwanza hapo.
+    n32 ndani = 1;
+    wakati (ndani) {
+        namba_kubwa_zidisha(nene, n, 2, 0);
+        kama (namba_kubwa_linganisha(namba, nene, n) < 0) { ndani = 0; }
+        sivyo { kizio = kizio + 1; }
+    }
+    kama (kizio > 1023) { rudisha alama + ukomo; }
+    // Sasa thamani/2^kizio = namba/(nene/2): biti 53 kwa kugawa kwa mkono
+    n64 pacha = 0;
+    i = 0;
+    wakati (i < 53) {
+        namba_kubwa_zidisha(namba, n, 2, 0);
+        pacha = pacha * 2;
+        kama (namba_kubwa_linganisha(namba, nene, n) >= 0) {
+            namba_kubwa_toa(namba, nene, n);
+            pacha = pacha + 1;
+        }
+        i = i + 1;
+    }
+
+    // biti = (kizio + 1023) << 52 | pacha bila biti yake ya kwanza; ndogo
+    // isiyo ya kawaida haina biti hiyo na kizio chake ni 0.
+    n64 biti = pacha;
+    kama (pacha >= p52) { biti = (kizio + 1022) * p52 + pacha; }
+
+    // Mzunguko: salio dhidi ya nusu. Kuongeza 1 hubeba hadi kizio.
+    namba_kubwa_zidisha(namba, n, 2, 0);
+    n32 nusu = namba_kubwa_linganisha(namba, nene, n);
+    kama (nusu > 0) { biti = biti + 1; }
+    kama (nusu == 0) { biti = biti + (pacha - (pacha / 2) * 2); }
+    rudisha alama + biti;
 }
 
 // soma_mstari -- soma mstari mmoja kutoka faili hadi chombo.
