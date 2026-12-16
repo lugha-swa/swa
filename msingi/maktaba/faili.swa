@@ -4,7 +4,7 @@ husisha { maktaba/kumbukumbu.swa }
 //
 // Hutoa usomaji, uandikaji, na ushughulikiaji wa faili kwa kutumia
 // wito wa mfumo wa Linux moja kwa moja (mfumo_fungua, mfumo_soma,
-// mfumo_andika, mfumo_funga kutoka kumbukumbu.swa) -- HAKUNA libc.
+// mfumo_andika, mfumo_funga kutoka mfumo.swa) -- HAKUNA libc.
 // Awali moduli hii ilizungushia stdio ya C (fopen/fread/...); kwa
 // kuwa maktaba haihitaji libc tena, kazi hizi zimeandikwa upya kwa
 // syscalls. Moduli inakusanyika na kuendesha kwenye mifululizo
@@ -27,22 +27,6 @@ husisha { maktaba/kumbukumbu.swa }
 // mfumo_fungua kama hoja ya 3 -- bila hiyo kiini huunda faili lenye
 // ruhusa 0000 (halifunguki kwa usomaji).
 n64 faili_ruhusa = 420;
-
-// Mchoro wa namna ("r"/"w"/"a"[+"]) hadi bendera za open(2):
-// O_RDONLY=0, O_WRONLY=1, O_RDWR=2, O_CREAT=64, O_TRUNC=512,
-// O_APPEND=1024.
-n64 machaguo_ya_kufungua(n8* namna) {
-    n64 b = 0;
-    kama (namna[0] == 119) { b = 1; }  // 'w' -- andika
-    kama (namna[0] == 97) { b = 1; }  // 'a' -- ongeza
-    kama (namna[1] == 43) { b = 2; }  // '+' -- soma na andika (O_RDWR)
-    kama (namna[0] == 119 || namna[0] == 97) {
-        b = b + 64;  // O_CREAT
-        kama (namna[0] == 119) { b = b + 512; }  // O_TRUNC
-        kama (namna[0] == 97) { b = b + 1024; }  // O_APPEND
-    }
-    rudisha b;
-}
 
 // Fungua faili. Hurudisha kishikio (n8*) au 0 kwa kushindwa.
 n8* faili_fungua(n8* njia, n8* namna) {
@@ -174,5 +158,5 @@ n32 faili_soma_mstari(n8* f, n8* chombo, n32 uwezo) {
 
 // Futa faili (unlink). Hurudisha 0 kwa mafanikio, -1 kwa kushindwa.
 n32 faili_futa(n8* njia) {
-    rudisha wito_wa_mfumo(87, njia, 0, 0, 0, 0, 0);
+    rudisha mfumo_futa_faili(njia);
 }
