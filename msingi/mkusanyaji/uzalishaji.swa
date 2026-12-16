@@ -1113,6 +1113,11 @@ w0 andika_sukuma_x0_d64() { andika_baiti(72); andika_baiti(131); andika_baiti(23
 w0 andika_vuta_x1_d64() { andika_baiti(242); andika_baiti(15); andika_baiti(16); andika_baiti(12); andika_baiti(36); andika_baiti(72); andika_baiti(131); andika_baiti(196); andika_baiti(8); }
 // hamisha_x r0d, xmm0 -- xmm0 -> r0d (kwa kurudisha thamani)
 w0 andika_hamisha_biti_r0d_x0() { andika_baiti(102); andika_baiti(15); andika_baiti(126); andika_baiti(192); }
+// hamisha_x r0, xmm0 -- biti zote 64 za xmm0 -> r0 (66 48 0F 7E C0)
+w0 andika_hamisha_biti_r0_x0() { andika_baiti(102); andika_baiti(72); andika_baiti(15); andika_baiti(126); andika_baiti(192); }
+// jumlisha r0d, r0d (01 C0) na jumlisha r0, r0 (48 01 C0)
+w0 andika_jumlisha_r0d_r0d() { andika_baiti(1); andika_baiti(192); }
+w0 andika_jumlisha_r0_r0() { andika_baiti(72); andika_baiti(1); andika_baiti(192); }
 // hamisha_x xmm0, r0d -- r0d -> xmm0 (66 0F 6E C0)
 w0 andika_hamisha_biti_x0_r0d() { andika_baiti(102); andika_baiti(15); andika_baiti(110); andika_baiti(192); }
 
@@ -1272,6 +1277,29 @@ n32 aina_ya_usemi(n32 nodi) {
         }
     }
     rudisha thamani_ya_nodi[nodi];
+}
+
+// Pima kama thamani ya `nodi` (iliyokwisha kukokotolewa) ni sifuri, ili
+// ruka_kama_sawa / ruka_kama_si_sawa ifuate. Upana hutoka kwenye aina ya
+// usemi: kupima r0d pekee kulifanya n64 4294967296 iwe sivyo, na d64
+// (iliyo xmm0, si r0d) isomwe kutoka rejista isiyohusika (#414).
+// Desimali: hesabu x + x juu ya biti ghafi huondoa biti ya ishara, hivyo
+// 0.0 na -0.0 ni sivyo na thamani nyingine zote (pamoja na NaN) ni kweli.
+w0 andika_pima_ukweli(n32 nodi) {
+    n32 usimbaji = aina_ya_usemi(nodi);
+    n32 upana_wa_baiti = ukubwa_kutoka_usimbaji(usimbaji);
+    kama (ni_desimali_usimbaji(usimbaji)) {
+        kama (upana_wa_baiti >= 8) {
+            andika_hamisha_biti_r0_x0();
+            andika_jumlisha_r0_r0();
+        } sivyo {
+            andika_hamisha_biti_r0d_x0();
+            andika_jumlisha_r0d_r0d();
+        }
+        rudisha;
+    }
+    kama (upana_wa_baiti >= 8) { andika_pima_r0_r0(); }
+    sivyo { andika_pima_r0d_r0d(); }
 }
 
 // Badilisha thamani ya usemi (kwenye r0d/r0 au xmm0) hadi aina ya
@@ -3283,7 +3311,7 @@ w0 zalisha_upande_na_shindwa(n32 upande, n32 mahali_pa_kushindwa, n32 nodi_ya_ka
         zalisha_ruka_kama_kinyume_mahali(upande, mahali_pa_kushindwa);
     } sivyo {
         uzalishaji_usemi(upande, nodi_ya_kazi);
-        andika_pima_r0d_r0d();
+        andika_pima_ukweli(upande);
         zalisha_ruka_kama_sawa_mahali(mahali_pa_kushindwa);
     }
 }
@@ -3303,7 +3331,7 @@ w0 zalisha_upande_au_kweli(n32 upande, n32 mahali_pa_kweli, n32 nodi_ya_kazi) {
         zalisha_ruka_kama_moja_kwa_moja_mahali(upande, mahali_pa_kweli);
     } sivyo {
         uzalishaji_usemi(upande, nodi_ya_kazi);
-        andika_pima_r0d_r0d();
+        andika_pima_ukweli(upande);
         zalisha_ruka_kama_si_sawa_mahali(mahali_pa_kweli);
     }
 }
@@ -3353,7 +3381,7 @@ w0 uzalishaji_kama(n32 nodi, n32 nodi_ya_kazi) {
             weka_mahali(mahali_pa_kweli_mapema);
         } sivyo {
             uzalishaji_usemi(sharti, nodi_ya_kazi);
-            andika_pima_r0d_r0d();
+            andika_pima_ukweli(sharti);
             zalisha_ruka_kama_sawa_mahali(mahali_pa_sivyo_kweli);
         } } }
 
@@ -3795,7 +3823,7 @@ w0 uzalishaji_wakati(n32 nodi, n32 nodi_ya_kazi) {
                 zalisha_upande_au_kweli(nodi_ya_kulia[sharti], mahali_pa_maudhui, nodi_ya_kazi);
             } sivyo {
                 uzalishaji_usemi(sharti, nodi_ya_kazi);
-                andika_pima_r0d_r0d();
+                andika_pima_ukweli(sharti);
                 zalisha_ruka_kama_si_sawa_mahali(mahali_pa_maudhui);
             } } }
     }
@@ -6801,16 +6829,15 @@ w0 uzalishaji_na(n32 nodi, n32 nodi_ya_kazi) {
     n32 kushoto = nodi_ya_kushoto[nodi];
     n32 kulia = nodi_ya_kulia[nodi];
     n32 mahali_pa_si_kweli = mahali_papya();
-    kataa_operesheni_ya_desimali(nodi);
 
     n32 mwisho_wa_mahali = mahali_papya();
 
     uzalishaji_usemi(kushoto, nodi_ya_kazi);
-    andika_pima_r0d_r0d();
+    andika_pima_ukweli(kushoto);
     zalisha_ruka_kama_sawa_mahali(mahali_pa_si_kweli);
 
     uzalishaji_usemi(kulia, nodi_ya_kazi);
-    andika_pima_r0d_r0d();
+    andika_pima_ukweli(kulia);
     zalisha_ruka_kama_sawa_mahali(mahali_pa_si_kweli);
 
     andika_weka_r0d(1);
@@ -6827,16 +6854,15 @@ w0 uzalishaji_au(n32 nodi, n32 nodi_ya_kazi) {
     n32 kushoto = nodi_ya_kushoto[nodi];
     n32 kulia = nodi_ya_kulia[nodi];
     n32 mahali_pa_kweli = mahali_papya();
-    kataa_operesheni_ya_desimali(nodi);
 
     n32 mwisho_wa_mahali = mahali_papya();
 
     uzalishaji_usemi(kushoto, nodi_ya_kazi);
-    andika_pima_r0d_r0d();
+    andika_pima_ukweli(kushoto);
     zalisha_ruka_kama_si_sawa_mahali(mahali_pa_kweli);
 
     uzalishaji_usemi(kulia, nodi_ya_kazi);
-    andika_pima_r0d_r0d();
+    andika_pima_ukweli(kulia);
     zalisha_ruka_kama_si_sawa_mahali(mahali_pa_kweli);
 
     andika_weka_r0d(0);
@@ -7679,7 +7705,7 @@ w0 uzalishaji_chaguzi_tatu(n32 nodi, n32 nodi_ya_kazi) {
     n32 c2 = nodi_ya_kushoto[nodi]; n32 k2 = nodi_ya_kulia[nodi]; n32 s2 = nne_ya_nodi[nodi];
     n32 usimbaji_t = thamani_ya_nodi[nodi];
     n32 lb = mahali_papya(); n32 lm = mahali_papya();
-    uzalishaji_usemi(c2, nodi_ya_kazi); andika_pima_r0d_r0d();
+    uzalishaji_usemi(c2, nodi_ya_kazi); andika_pima_ukweli(c2);
     zalisha_ruka_kama_sawa_mahali(lb); uzalishaji_usemi(k2, nodi_ya_kazi);
     badili_mpaka_wa_desimali(k2, usimbaji_t);
     zalisha_ruka_mahali(lm); weka_mahali(lb);
