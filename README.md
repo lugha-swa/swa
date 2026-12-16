@@ -91,7 +91,7 @@ n32 anza() {
 ```
 
 ```sh
-bin/swa --programu mifano/salamu.swa > salamu && chmod +x salamu && ./salamu
+bin/swa mifano/salamu.swa > salamu && chmod +x salamu && ./salamu
 ```
 
 ```
@@ -112,12 +112,17 @@ Chini ya Swa yenyewe kuna lugha ya mashine ya Swa ([`hati/kusanyiko-x86.md`](hat
 <summary><b>Malengo mengine</b></summary>
 <br>
 
-| Lengo | Amri | Matokeo |
+Bila bendera, `swa` hujenga programu ya mashine hii. Kwa mashine nyingine taja lengo: `bin/swa --lengo linux-riscv64 p.swa > p`.
+
+| `--lengo` | Kifupisho | Matokeo |
 |---|---|---|
-| Linux x86-64 | `bin/swa --programu p.swa > p` | ELF inayojitegemea |
-| WebAssembly | `bin/swa --wasm p.swa > p.wasm` | moduli ya `.wasm` kwa kivinjari; `bin/swa --wasm-js > swa-js.js` huandika kiolesura cha jumla, na DOM na matukio ni Swa ([`msingi/maktaba/kivinjari.swa`](msingi/maktaba/kivinjari.swa); mfano: [`mifano/kivinjari/`](mifano/kivinjari/)) |
-| Ring 0 | `bin/swa --kiini p.swa > p.bin` | msimbo bapa kwa [Kawira](https://github.com/lugha-swa/kawira) (kazi ya kwanza lazima iwe `anza`) |
-| IR | `bin/swa --tafsiri p.swa` / `bin/swa --kati p.swa` | tekeleza au chapisha [IR ya mstari](hati/ir.md) -- msingi wa ARM64 na Mizani |
+| `linux-x86_64` | `--programu` | ELF inayojitegemea |
+| `linux-x86_64.o` | | ELF ya kuunganishwa na kiunganishi cha nje |
+| `linux-riscv64` | `--riscv64` | ELF inayojitegemea (bado bila miundo, `d64` na vielekezi vya kazi) |
+| `wasm` | `--wasm` | moduli ya `.wasm` kwa kivinjari; `bin/swa --wasm-js > swa-js.js` huandika kiolesura cha jumla, na DOM na matukio ni Swa ([`msingi/maktaba/kivinjari.swa`](msingi/maktaba/kivinjari.swa); mfano: [`mifano/kivinjari/`](mifano/kivinjari/)) |
+| `kiini-x86_64` | `--kiini` | ring 0: msimbo bapa kwa [Kawira](https://github.com/lugha-swa/kawira) (kazi ya kwanza lazima iwe `anza`) |
+
+`bin/swa --tafsiri p.swa` hutekeleza [IR ya mstari](hati/ir.md), na `bin/swa --kati p.swa` huichapisha.
 
 </details>
 
