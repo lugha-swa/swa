@@ -1,0 +1,28 @@
+// #411 -- orodha[i]->b kwa P** ilisoma sehemu ya kwanza daima, na kwa
+// upana wa n32. Sehemu za upana tofauti, kusoma na kuandika. Jumla: 42.
+muundo Q { n64 x; n32 b; };
+muundo P { n64 a; n64 b; n8 c; n32 d; Q ndani; };
+
+n32 anza() {
+    P p; P q; P r;
+    n64 nafasi[3];
+    P** orodha = nafasi;
+    P* pp = &p; P* pq = &q; P* pr = &r;
+    orodha[0] = pp;
+    orodha[1] = pq;
+    orodha[2] = pr;
+    p.a = 1; p.b = 5000000000; p.c = 7; p.d = 4;
+    q.a = 2; q.b = 8; q.c = 9; q.d = 5;
+
+    n32 s = 0;
+    kama (orodha[0]->a == 1) { s = s + 1; }
+    kama (orodha[0]->b == 5000000000) { s = s + 1; }
+    s = s + orodha[0]->c + orodha[0]->d;       // 11
+    s = s + orodha[1]->b + orodha[1]->c;       // 17
+    orodha[2]->d = 3;
+    orodha[2]->b = 6;
+    orodha[2]->ndani.b = 2;
+    s = s + r.d + r.b + r.ndani.b;             // 11
+    kama ((*orodha)->b == 5000000000) { s = s + 1; }
+    rudisha s;
+}

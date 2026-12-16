@@ -1105,6 +1105,59 @@ w0 mkaguzi_kagua_taarifa(n32 nodi_hii) {
     mkaguzi_kagua_taarifa(nne_ya_nodi[nodi_hii]);
 }
 
+// Nodi ya muundo wenye jina hili, au -1
+n32 mkaguzi_tafuta_muundo(n8* jina) {
+    n32 mi = 0;
+    wakati (mi < idadi_ya_miundo) {
+        n32 nodi_ya_jina = nodi_ya_kushoto[nodi_ya_muundo[mi]];
+        kama (jina_linganisha(ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_jina], jina)) { rudisha nodi_ya_muundo[mi]; }
+        mi = mi + 1;
+    }
+    rudisha -1;
+}
+
+// Nodi ya muundo ambao usimbaji huu (hasi) unautaja: P, P* au P**.
+// Jina liko (-usimbaji / 2) - 1 kwenye ghala la majina; P* huongeza 1 na
+// P** huongeza 3 kwenye usimbaji, hivyo huhamisha umbali huo kwa 1 na 2.
+n32 mkaguzi_muundo_wa_usimbaji(n32 usimbaji) {
+    n32 umbali_wa_jina = ((-usimbaji) / 2) - 1;
+    kama ((usimbaji / 2) * 2 == usimbaji) { rudisha mkaguzi_tafuta_muundo(ghala_la_majina + umbali_wa_jina); }
+    n32 nodi_ya_muundo_huu = mkaguzi_tafuta_muundo(ghala_la_majina + umbali_wa_jina + 1);
+    kama (nodi_ya_muundo_huu != -1) { rudisha nodi_ya_muundo_huu; }
+    rudisha mkaguzi_tafuta_muundo(ghala_la_majina + umbali_wa_jina + 2);
+}
+
+// Kagua a.b au a->b: huweka umbali wa baiti kwenye nne_ya_nodi (si
+// tatu_ya_nodi -- hoja za wito huiandika) na usimbaji wa sehemu kwenye
+// thamani_ya_nodi. Sehemu isiyopatikana ni kosa: zamani ilichukuliwa kuwa
+// umbali 0, yaani sehemu ya kwanza ya muundo (#416, #411).
+n32 mkaguzi_kagua_sehemu(n32 nodi_hii) {
+    n32 usimbaji_wa_msingi = mkaguzi_kagua_usemi(nodi_ya_kushoto[nodi_hii]);
+    n8* jina_la_sehemu = ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_kulia[nodi_hii]];
+    n32 nodi_ya_muundo_huu = -1;
+    thamani_ya_nodi[nodi_hii] = 288;
+    kama (usimbaji_wa_msingi < 0) { nodi_ya_muundo_huu = mkaguzi_muundo_wa_usimbaji(usimbaji_wa_msingi); }
+    kama (nodi_ya_muundo_huu == -1) {
+        andika_kosa("kosa [%s]: sehemu '%s' inatafutwa kwenye kitu ambacho si muundo unaojulikana\n", mkaguzi_kazi_sasa, jina_la_sehemu);
+        mkaguzi_makosa = mkaguzi_makosa + 1;
+        rudisha 288;
+    }
+    n32 sehemu = nodi_ya_kulia[nodi_ya_muundo_huu];
+    wakati (sehemu != -1) {
+        n32 nodi_ya_jina = nodi_ya_kushoto[sehemu];
+        kama (jina_linganisha(ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_jina], jina_la_sehemu)) {
+            nne_ya_nodi[nodi_hii] = tatu_ya_nodi[nodi_ya_jina];
+            kama (thamani_ya_nodi[nodi_ya_jina] != 0) { thamani_ya_nodi[nodi_hii] = thamani_ya_nodi[nodi_ya_jina]; }
+            rudisha thamani_ya_nodi[nodi_hii];
+        }
+        sehemu = nodi_ya_kulia[sehemu];
+    }
+    n8* jina_la_muundo = ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_kushoto[nodi_ya_muundo_huu]];
+    andika_kosa("kosa [%s]: muundo '%s' hauna sehemu '%s'\n", mkaguzi_kazi_sasa, jina_la_muundo, jina_la_sehemu);
+    mkaguzi_makosa = mkaguzi_makosa + 1;
+    rudisha 288;
+}
+
 n32 mkaguzi_kagua_usemi(n32 nodi_hii) {
     kama (nodi_hii == -1) { rudisha -1; }
 
@@ -1452,86 +1505,8 @@ n32 mkaguzi_kagua_usemi(n32 nodi_hii) {
         rudisha msingi_bila_kielekezi;
     }
 
-    // Ufikiaji wa sehemu ya muundo
-    kama (aina == 33) {  // SEHEMU_DOT
-        n32 usimbaji_wa_msingi = mkaguzi_kagua_usemi(nodi_ya_kushoto[nodi_hii]);
-        n32 nodi_ya_sehemu = nodi_ya_kulia[nodi_hii];
-        n8* jina_la_sehemu = ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_sehemu];
-        // Kama msingi ni muundo maalum, tafuta tu ndani ya muundo huo
-        n8* jina_la_muundo = 0;
-        kama (usimbaji_wa_msingi < 0) {
-            n32 umbali_wa_jina = ((-usimbaji_wa_msingi) / 2) - 1;
-            kama ((usimbaji_wa_msingi / 2) * 2 != usimbaji_wa_msingi) { umbali_wa_jina = umbali_wa_jina + 1; }  // mshale huhamisha -1
-            jina_la_muundo = ghala_la_majina + umbali_wa_jina;
-        }
-        // Tafuta sehemu kwenye miundo iliyosajiliwa (akiba)
-        n32 mi = 0;
-        wakati (mi < idadi_ya_miundo) {
-            kama (jina_la_muundo != 0) {
-                n32 mn = nodi_ya_kushoto[nodi_ya_muundo[mi]];
-                kama (jina_linganisha(ghala_la_majina + umbali_wa_jina_la_nodi[mn], jina_la_muundo) == 0) {
-                    mi = mi + 1;
-                    endelea;
-                }
-            }
-            n32 kazi_hii = nodi_ya_kulia[nodi_ya_muundo[mi]];
-            wakati (kazi_hii != -1) {
-                n32 nodi_ya_jina_la_kazi = nodi_ya_kushoto[kazi_hii];
-                n8* jina_la_kazi = ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_jina_la_kazi];
-                n32 umbali_kwenye_faili = tatu_ya_nodi[nodi_ya_jina_la_kazi];
-                kama (jina_linganisha(jina_la_kazi, jina_la_sehemu)) {
-                    nne_ya_nodi[nodi_hii] = umbali_kwenye_faili;  // hifadhi umbali (si tatu_ya_nodi -- hoja za wito huiandika)
-                    n32 usimbaji_wa_sehemu = thamani_ya_nodi[nodi_ya_jina_la_kazi];
-                    kama (usimbaji_wa_sehemu != 0) { thamani_ya_nodi[nodi_hii] = usimbaji_wa_sehemu; rudisha usimbaji_wa_sehemu; }
-                    thamani_ya_nodi[nodi_hii] = (1 << 8) | 32;
-                    rudisha (1 << 8) | 32;
-                }
-                kazi_hii = nodi_ya_kulia[kazi_hii];
-            }
-            mi = mi + 1;
-        }
-        thamani_ya_nodi[nodi_hii] = (1 << 8) | 32;  // haikupatikana -- i32 chaguo-msingi
-        rudisha (1 << 8) | 32;
-    }
-    kama (aina == 34) {  // SEHEMU_MSHALE
-        n32 usimbaji_wa_msingi2 = mkaguzi_kagua_usemi(nodi_ya_kushoto[nodi_hii]);
-        n32 nodi_ya_sehemu = nodi_ya_kulia[nodi_hii];
-        n8* jina_la_sehemu = ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_sehemu];
-        // Kama msingi ni kielekezi cha muundo maalum, tafuta tu ndani yake
-        n8* muundo_jina2 = 0;
-        kama (usimbaji_wa_msingi2 < 0) {
-            n32 umbali_wa_jina_2 = ((-usimbaji_wa_msingi2) / 2) - 1;
-            kama ((usimbaji_wa_msingi2 / 2) * 2 != usimbaji_wa_msingi2) { umbali_wa_jina_2 = umbali_wa_jina_2 + 1; }  // mshale huhamisha -1
-            muundo_jina2 = ghala_la_majina + umbali_wa_jina_2;
-
-        }
-        n32 mi = 0;
-        wakati (mi < idadi_ya_miundo) {
-            kama (muundo_jina2 != 0) {
-                n32 mn2 = nodi_ya_kushoto[nodi_ya_muundo[mi]];
-                kama (jina_linganisha(ghala_la_majina + umbali_wa_jina_la_nodi[mn2], muundo_jina2) == 0) {
-                    mi = mi + 1;
-                    endelea;
-                }
-            }
-            n32 kazi_hii = nodi_ya_kulia[nodi_ya_muundo[mi]];
-            wakati (kazi_hii != -1) {
-                n32 nodi_ya_jina_la_kazi = nodi_ya_kushoto[kazi_hii];
-                n8* jina_la_kazi = ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_jina_la_kazi];
-                kama (jina_linganisha(jina_la_kazi, jina_la_sehemu)) {
-                    nne_ya_nodi[nodi_hii] = tatu_ya_nodi[nodi_ya_jina_la_kazi];  // hifadhi umbali (si tatu_ya_nodi -- hoja za wito huiandika)
-                    n32 usimbaji_wa_sehemu = thamani_ya_nodi[nodi_ya_jina_la_kazi];
-                    kama (usimbaji_wa_sehemu != 0) { thamani_ya_nodi[nodi_hii] = usimbaji_wa_sehemu; rudisha usimbaji_wa_sehemu; }
-                    thamani_ya_nodi[nodi_hii] = (1 << 8) | 32;
-                    rudisha (1 << 8) | 32;
-                }
-                kazi_hii = nodi_ya_kulia[kazi_hii];
-            }
-            mi = mi + 1;
-        }
-        thamani_ya_nodi[nodi_hii] = (1 << 8) | 32;
-        rudisha (1 << 8) | 32;
-    }
+    // Ufikiaji wa sehemu ya muundo: nukta (33) na mshale (34)
+    kama (aina == 33 || aina == 34) { rudisha mkaguzi_kagua_sehemu(nodi_hii); }
 
     // badili(kielekezi, ukubwa) -- panua/kaza kumbukumbu
     kama (aina == 48) {  // NODI_BADILI

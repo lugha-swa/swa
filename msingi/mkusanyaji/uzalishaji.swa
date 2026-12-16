@@ -8595,34 +8595,8 @@ w0 uzalishaji_anwani_ya_usemi(n32 nodi, n32 nodi_ya_kazi) {
     uzalishaji_usemi(nodi, nodi_ya_kazi);
 }
 
-// Tafuta umbali wa sehemu ya muundo kwa kuchambua AST (kwa jina la sehemu)
-// Inatumia tatu_ya_nodi iliyohifadhiwa wakati wa uchanganuzi wa muundo
-n32 pata_umbali_wa_sehemu_kwa_jina(n8* jina_la_sehemu) {
-    n32 si = 0;
-    wakati (si < idadi_ya_nodi) {
-        kama (aina_ya_nodi[si] == 12) {  // NODI_MUUNDO
-            n32 kazi_hii = nodi_ya_kulia[si];
-            wakati (kazi_hii != -1) {
-                n32 nodi_ya_jina_la_kazi = nodi_ya_kushoto[kazi_hii];
-                n8* sn = ghala_la_majina + umbali_wa_jina_la_nodi[nodi_ya_jina_la_kazi];
-                kama (jina_linganisha(sn, jina_la_sehemu)) {
-                    rudisha tatu_ya_nodi[nodi_ya_jina_la_kazi];  // umbali uliohifadhiwa
-                }
-                kazi_hii = nodi_ya_kulia[kazi_hii];
-            }
-        }
-        si = si + 1;
-    }
-    rudisha 0;  // haikupatikana
-}
-
-// Tafuta umbali wa sehemu ya muundo (inahifadhiwa kwa upatani wa nyuma)
-n32 pata_umbali_wa_sehemu(n8* jina_la_muundo, n8* jina_la_sehemu) {
-    rudisha pata_umbali_wa_sehemu_kwa_jina(jina_la_sehemu);
-}
-
 // Sehemu ya muundo kwa nukta: struct.field  (NODI_SEHEMU_NUKTA = 33)
-// Umbali wa baiti umehifadhiwa na mkaguzi katika tatu_ya_nodi[nodi]
+// Umbali wa baiti umehifadhiwa na mkaguzi katika nne_ya_nodi[nodi]
 // Kama andika_pakia_anwani_kwa_enc, LAKINI kwa muktadha wa UFIKIAJI
 // WA FIELD YA MUUNDO (SEHEMU_DOT `.`/SEHEMU_MSHALE `->`) TU.
 // MUHIMU (lugha-swa/swa#182, udhihirisho wa pili): usimbaji hasi hutumika
@@ -8694,7 +8668,7 @@ w0 uzalishaji_sehemu_nukta(n32 nodi, n32 nodi_ya_kazi) {
 }
 
 // Sehemu ya muundo kwa mshale: ptr->field  (NODI_SEHEMU_MSHALE = 34)
-// Umbali wa baiti umehifadhiwa na mkaguzi katika tatu_ya_nodi[nodi]
+// Umbali wa baiti umehifadhiwa na mkaguzi katika nne_ya_nodi[nodi]
 w0 uzalishaji_sehemu_mshale(n32 nodi, n32 nodi_ya_kazi) {
     n32 nodi_ya_kielekezi = nodi_ya_kushoto[nodi];
     n32 umbali = nne_ya_nodi[nodi];
