@@ -715,7 +715,8 @@ nje "libm.so.6" {
 
 | Faili | Kazi muhimu |
 |---|---|
-| `kumbukumbu.swa` | nakili, weka_sifuri, linganisha_kumbukumbu, tenga/badili/achilia_eneo_la_utengaji (eneo la utengaji la mmap), mfumo_soma/mfumo_andika/mfumo_fungua/mfumo_funga, andika, andika_kosa, soma_mstari |
+| `mfumo.swa` | tabaka la mfumo wa uendeshaji: faili pekee la maktaba lenye namba za wito wa Linux. mfumo_soma/andika/fungua/funga/tafuta_nafasi/futa_faili/unda_saraka, mfumo_kurasa_mpya, mfumo_saa, mfumo_nasibu, mfumo_toka, michakato (mfumo_gawanyika, mfumo_tekeleza_programu, mfumo_subiri4, mfumo_tuma_ishara) |
+| `kumbukumbu.swa` | nakili, weka_sifuri, linganisha_kumbukumbu, tenga/badili/achilia_eneo_la_utengaji (eneo la utengaji), andika, andika_kosa, soma_mstari |
 | `mfuatano.swa` | urefu_wa_mfuatano, linganisha_mfuatano, nakili_mfuatano, unganisha_mfuatano, tafuta_herufi, tafuta_mfuatano, kata_nafasi, nambari_kwa_mfuatano, mfuatano_hadi_n32/n64 |
 | `hesabu.swa` | hesabu_kamili/kubwa, hesabu_ndogo/dogo, neneo_n32/n64, kigawo_kikuu_cha_shirika, kipeo_kamili, kipeuo_kamili, fibonacci_hesabu |
 | `orodha.swa` | Orodha (orodha_mpya huchukua uwezo wa awali kama hoja; UKUAJI unafanya kazi -- orodha_ongeza zaidi ya uwezo inaongeza mara mbili kwa badili; kilichopimwa 2026-09-04: kujaza 30 kwenye uwezo wa 10 kunafanya kazi kwenye mifululizo yote miwili): orodha_mpya, orodha_ongeza, orodha_pata, orodha_futa_mwisho, urefu_wa_orodha, orodha_huru |

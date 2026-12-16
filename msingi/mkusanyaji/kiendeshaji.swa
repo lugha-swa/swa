@@ -232,10 +232,9 @@ n32 saraka_ya_swa_tafuta() {
         rudisha saraka_ya_swa_hali;
     }
     saraka_ya_swa_hali = -1;
-    // readlink(2) = 89; haiandiki baiti sifuri, urefu unarudishwa. Hufuata
-    // viungo vya ishara, kwa hiyo /usr/local/bin/swa -> /opt/swa/bin/swa
-    // hupata /opt/swa.
-    n64 n = wito_wa_mfumo(89, "/proc/self/exe", saraka_ya_swa, 511, 0, 0, 0);
+    // Viungo vya ishara hufuatwa, kwa hiyo /usr/local/bin/swa ->
+    // /opt/swa/bin/swa hupata /opt/swa.
+    n64 n = mfumo_njia_ya_programu(saraka_ya_swa, 511);
     kama (n <= 0) {
         // Hakuna /proc (mazingira yaliyofungiwa, kiini kabla ya mfumo wa faili): tumia hoja ya 0 ikiwa na '/'.
         // Njia ya jamaa hupewa "./" ili kuvua ngazi mbili kubaki halali.
@@ -609,12 +608,32 @@ n32 anza(n32 idadi_ya_hoja_za_mstari, n8** hoja_za_mstari) {
         kama (linganisha_mfuatano(a, "--kati") == 0) { ni_ir = 1; faharasa_ya_faili = 2; }
         // --riscv64: IR hadi RV64IM, ELF tuli ya Linux (uzalishaji_riscv64.swa)
         kama (linganisha_mfuatano(a, "--riscv64") == 0) { ni_riscv64 = 1; faharasa_ya_faili = 2; }
+        // --lengo <mfumo>-<mashine>: jina kamili la lengo. Bendera za juu ni
+        // vifupisho vya majina haya.
+        kama (linganisha_mfuatano(a, "--lengo") == 0) {
+            n8* lengo = "";
+            kama (idadi_ya_hoja_za_mstari > 2) { lengo = hoja_za_mstari[2]; }
+            n32 ni_o = linganisha_mfuatano(lengo, "linux-x86_64.o") == 0;
+            ni_programu = linganisha_mfuatano(lengo, "linux-x86_64") == 0;
+            ni_riscv64 = linganisha_mfuatano(lengo, "linux-riscv64") == 0;
+            ni_kiini = linganisha_mfuatano(lengo, "kiini-x86_64") == 0;
+            ni_wasm = linganisha_mfuatano(lengo, "wasm") == 0;
+            kama (ni_o + ni_programu + ni_riscv64 + ni_kiini + ni_wasm == 0) {
+                andika_kosa("Hitilafu: lengo halijulikani: '%s'\n  yanayopatikana: linux-x86_64 linux-x86_64.o linux-riscv64 kiini-x86_64 wasm\n", lengo);
+                rudisha 1;
+            }
+            faharasa_ya_faili = 3;
+        }
         // --wasm-js: kiolesura cha JS cha moduli za --wasm (hati/kiolesura-cha-mashine.md)
         kama (linganisha_mfuatano(a, "--wasm-js") == 0) {
             wasm_andika_kiolesura_js();
             rudisha 0;
         }
     }
+
+    // Bila bendera: programu ya mashine hii. Binari hii yenyewe ni ya Linux
+    // x86-64, kwa hiyo hakuna cha kugundua wakati wa kukimbia.
+    kama (faharasa_ya_faili == 1) { ni_programu = 1; }
 
     // Hali ya kujikusanya (hakuna faili la mtumiaji): tatua maktaba
     // zote kwa mpangilio -- utegemezi wa ndani unatatuliwa kwa njia
@@ -736,7 +755,7 @@ n32 anza(n32 idadi_ya_hoja_za_mstari, n8** hoja_za_mstari) {
                 // hali_ya_towe==2: --kiini (Kawira). Ukaguzi wa wigo
                 // (kernel_kagua_wigo) na makosa mengine ndani ya
                 // uzalishaji_kuu/uzalishaji_wito hutoka moja kwa moja
-                // (wito_wa_mfumo(60,1,...)) -- kioo cha jinsi makosa
+                // (mfumo_toka(1)) -- kioo cha jinsi makosa
                 // mengine ya kufa ya uzalishaji.swa yanavyofanya kazi
                 // tayari (mfano "kazi 'anza' haipo"), hivyo hakuna
                 // ukaguzi wa ziada wa msimbo wa kutoka unaohitajika
@@ -747,7 +766,7 @@ n32 anza(n32 idadi_ya_hoja_za_mstari, n8** hoja_za_mstari) {
 
     // Wavu wa usalama wa PILI (ule wa kwanza na wa KWELI uko ndani ya
     // uzalishaji_kuu yenyewe, mara moja kabla ya "4. Toa ELF kwa
-    // stdout" -- hutoka kabisa kupitia wito_wa_mfumo(60,1,...) KABLA
+    // stdout" -- hutoka kabisa kupitia mfumo_toka(1) KABLA
     // ya baiti yoyote kuandikwa, kwa hali_ya_towe zote (programu, --kiini, .o),
     // hivyo kwa kawaida haifikiki hapa). Hii hapa inashughulikia --papo
     // (uzalishaji_jit ina ukaguzi wake wa ndani kabla ya tekeleza(),

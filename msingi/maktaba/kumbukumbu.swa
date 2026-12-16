@@ -1,3 +1,5 @@
+husisha { maktaba/mfumo.swa }
+
 w0 nakili(n8* lengwa, n8* chanzo, n64 n) {
     n64 i = 0;
     wakati (i < n) {
@@ -26,144 +28,6 @@ n32 linganisha_kumbukumbu(n8* a, n8* b, n64 n) {
         i = i + 1;
     }
     rudisha 0;
-}
-
-// ==========================================================
-// Runtime ya syscalls -- maktaba haihitaji libc tena
-// ==========================================================
-
-// Wito wa mfumo wa Linux -- kazi asili ya mzalishaji (uzalishaji_wito)
-// na kiolesura cha C kwa awali. Haina tangazo la .swa: mkaguzi wa Swa
-// hujenga saini kutoka hoja halisi za wito.
-
-n64 mfumo_soma(n32 faili, n8* chombo, n64 urefu) {
-    rudisha wito_wa_mfumo(0, faili, chombo, urefu, 0, 0, 0);
-}
-
-n64 mfumo_andika(n32 faili, n8* chombo, n64 urefu) {
-    rudisha wito_wa_mfumo(1, faili, chombo, urefu, 0, 0, 0);
-}
-
-n64 mfumo_fungua(n8* njia, n64 machaguo, n64 ruhusa) {
-    // Hoja ya 3 (ruhusa) ni ruhusa za faili linaloundwa (mode) --
-    // kiini kinaitumia tu wakati O_CREAT iko kwenye bendera,
-    // vinginevyo inapuuzwa. Awali ilipitishwa kama 0, hivyo faili
-    // zilizoundwa na O_CREAT zilipata ruhusa 0000 (hazikufunguka
-    // kwa usomaji).
-    rudisha wito_wa_mfumo(2, njia, machaguo, ruhusa, 0, 0, 0);
-}
-
-n64 mfumo_funga(n32 faili) {
-    rudisha wito_wa_mfumo(3, faili, 0, 0, 0, 0, 0);
-}
-
-// mfumo_tafuta_nafasi -- soga kiashiria cha faili. aina: 0=SEEK_SET, 1=SEEK_CUR,
-// 2=SEEK_END. Hurudisha mahali papya (baiti kutoka mwanzo), au namba
-// hasi kwa kushindwa. Hutumika kupata ukubwa HALISI wa faili kabla
-// ya kusoma (lseek(fd, 0, SEEK_END)), ili kuepuka kukata maudhui
-// kimya pale faili ni kubwa kuliko chombo kilichotengwa.
-n64 mfumo_tafuta_nafasi(n32 faili, n64 mahali, n64 aina) {
-    rudisha wito_wa_mfumo(8, faili, mahali, aina, 0, 0, 0);
-}
-
-n64 mfumo_ramani_kumbukumbu(n8* anwani, n64 urefu, n64 ulinzi, n64 machaguo, n64 faili) {
-    rudisha wito_wa_mfumo(9, anwani, urefu, ulinzi, machaguo, faili, 0);
-}
-
-n64 mfumo_ondoa_ramani_kumbukumbu(n8* anwani, n64 urefu) {
-    rudisha wito_wa_mfumo(11, anwani, urefu, 0, 0, 0, 0);
-}
-
-// mfumo_gawanyika -- unda mchakato mtoto (mchakato mpya) kwa kuiga mchakato
-// wa sasa kikamilifu (kumbukumbu, deskripta za faili zote). Hoja
-// ZOTE ni sifuri (fork() haina hoja kabisa). Hurudisha: 0 kwenye
-// mchakato MTOTO, PID ya mtoto (>0) kwenye mchakato MZAZI, namba
-// hasi kwa kushindwa. MUHIMU: baada ya fork(), MICHAKATO MIWILI
-// huendelea kutekeleza KUTOKA HAPA HAPA (si kutoka main()) --
-// ubaguzi kwa thamani ya kurudi ndiyo njia PEKEE ya kujua ni
-// mchakato upi.
-n64 mfumo_gawanyika() {
-    rudisha wito_wa_mfumo(57, 0, 0, 0, 0, 0, 0);
-}
-
-// mfumo_tekeleza_programu -- badilisha picha YOTE ya mchakato wa SASA na programu
-// mpya (HAIRUDI kamwe ikiwa imefaulu -- mchakato wa sasa HAUPO tena,
-// umebadilishwa kikamilifu; ikirudi, ni HITILAFU, thamani hasi).
-// `argv`/`envp` ni safu za n8* (kielekezi cha mfuatano), ZIKIISHIA
-// na kiingilio cha 0 (NULL) -- kioo HASA cha mkataba wa C wa
-// `execve(2)` (angalia jaribio_mfumo_gawanyika_tekeleza_subiri.swa kwa jinsi
-// safu hizi zinavyojengwa kwa mkono: hakuna safu za kielekezi
-// zinazokua [inayoweza kukua] bado, idadi ya hoja/env LAZIMA ijulikane
-// wakati wa kuandika msimbo).
-n64 mfumo_tekeleza_programu(n8* njia, n8** hoja_za_mstari, n8** mazingira) {
-    rudisha wito_wa_mfumo(59, njia, hoja_za_mstari, mazingira, 0, 0, 0);
-}
-
-// mfumo_subiri4 -- subiri mchakato MTOTO abadilishe hali (kawaida: amalize
-// kutekeleza). `pid`: >0 subiri MTOTO HUYO HASA, -1 subiri MTOTO
-// WOWOTE. `status_ptr`: kielekezi cha n32 MOJA ambapo kiini kitaandika
-// hali ya kutoka iliyosimbwa (encoded) -- tumia
-// `mfumo_subiri4_msimbo_wa_kutoka`/`sys_wait4_ulikufa_kwa_ishara` chini
-// kuichanganua, USIJARIBU kuisoma moja kwa moja (umbizo la kiwango
-// cha biti ni maalum kwa kiini, SI msimbo wa kutoka safi). `chaguo`:
-// 0 kwa tabia ya kawaida (subiri hadi mtoto amalize), WNOHANG=1
-// kuuliza bila kuzuia. Hoja ya 4 (rusage) HAIHITAJIKI humu, daima 0.
-// Hurudisha PID ya mtoto aliyebadilisha hali, au namba hasi kwa
-// kushindwa.
-n64 mfumo_subiri4(n64 kitambulisho_mchakato, n32* hali_ya_kielekezi, n64 chaguo) {
-    rudisha wito_wa_mfumo(61, kitambulisho_mchakato, hali_ya_kielekezi, chaguo, 0, 0, 0);
-}
-
-// mfumo_subiri4_msimbo_wa_kutoka -- toa msimbo wa kutoka (0-255) kutoka
-// kwenye thamani iliyoandikwa na kiini kwenye status_ptr ya
-// mfumo_subiri4. Umbizo (angalia <bits/waitstatus.h> ya glibc/kernel):
-// biti 8-15 (((hali) >> 8) & 0xff) ni msimbo wa kutoka IKIWA TU
-// mchakato ulitoka kwa kawaida (angalia mfumo_subiri4_ulitoka_kwa_kawaida
-// kwanza) -- HESABU ya / na % inatumika hapa kuepuka >> na & (awali
-// ina hitilafu kwenye hizo, kama ilivyoelezwa kote kwenye mradi).
-n32 mfumo_subiri4_msimbo_wa_kutoka(n32 hali_ya) {
-    rudisha (hali_ya / 256) % 256;
-}
-
-// mfumo_subiri4_ulitoka_kwa_kawaida -- 1 ikiwa mchakato ulitoka kwa
-// wito wa kawaida wa exit() (SI kuuawa na ishara/signal). Umbizo:
-// biti 0-6 za hali ni namba ya ishara (0 ikiwa ulitoka kwa
-// kawaida).
-n32 mfumo_subiri4_ulitoka_kwa_kawaida(n32 hali_ya) {
-    n32 biti_za_ishara = hali_ya % 128;
-    kama (biti_za_ishara == 0) { rudisha 1; }
-    rudisha 0;
-}
-
-// mfumo_tuma_ishara -- tuma ishara (signal) kwenye mchakato. `ishara`=9 ni
-// SIGKILL (toa mara moja, HAIWEZI kupuuzwa/kukamatwa) -- hutumika
-// kusitisha mchakato uliozidi muda wa kikomo (timeout). Kutuma
-// kwenye PID isiyokuwepo tena (mfano imekwisha toka yenyewe) ni
-// salama -- kiini hurudisha ESRCH (hasi), hakuna athari.
-n64 mfumo_tuma_ishara(n64 kitambulisho_mchakato, n64 ishara) {
-    rudisha wito_wa_mfumo(62, kitambulisho_mchakato, ishara, 0, 0, 0, 0);
-}
-
-// mfumo_subiri_nano_sekunde -- lala kwa idadi kamili ya SEKUNDE (hoja
-// pekee ya kutumika na kikomo cha muda cha mchakato wa "mlinzi" --
-// angalia maelezo ya pr_endesha_kwa_kikomo, gharama/jaribu_mfululizo.swa).
-// Hujenga muundo wa `timespec` (sekunde za n64 + nanosekunde za n64,
-// baiti 16) kwenye mrundikano, hupitisha kielekezi chake kwenye
-// nanosleep(2) (namba 35). Hoja ya "rem" (muda uliobaki ikiwa
-// ishara imeingilia kati) HAIHITAJIKI humu -- daima 0 (hatutarajii
-// ishara nyingine yoyote wakati wa kulala).
-n64 mfumo_subiri_nano_sekunde(n64 sekunde) {
-    n64 muda[2];
-    muda[0] = sekunde;
-    muda[1] = 0;
-    rudisha wito_wa_mfumo(35, muda, 0, 0, 0, 0, 0);
-}
-
-// mfumo_unda_saraka -- unda saraka (haifanyi kazi kimya ikiwa TAYARI ipo --
-// angalia maelezo ya matumizi, ambayo yanapaswa kupuuza hitilafu
-// "tayari ipo" badala ya kuikataa). `ruhusa` ya kawaida: 0755 (493).
-n64 mfumo_unda_saraka(n8* njia, n64 ruhusa) {
-    rudisha wito_wa_mfumo(83, njia, ruhusa, 0, 0, 0, 0);
 }
 
 // ==========================================================
@@ -402,7 +266,9 @@ n64 UKUBWA_WA_MSINGI_WA_ENEO_LA_UTENGAJI = 1048576;
 
 n8* tenga(n64 ukubwa) {
     kama (ukubwa == 0) { ukubwa = 8; }
-    ukubwa = ukubwa + 8;  // nafasi ya ukubwa wa kipande (kwa badili)
+    // Hadi kizidishio cha 8, ili kila anwani igawanyike kwa 8; kisha 8 za
+    // ukubwa wa kipande (kwa badili).
+    ukubwa = (ukubwa + 7) / 8 * 8 + 8;
 
     kama (anwani_ya_eneo_la_utengaji == 0 || nafasi_ndani_ya_eneo_la_utengaji + ukubwa > ukubwa_wa_eneo_la_utengaji) {
         // Hakuna kipande bado, AU kipande cha sasa hakina nafasi ya
@@ -416,12 +282,8 @@ n8* tenga(n64 ukubwa) {
         n64 kipya_ukubwa = UKUBWA_WA_MSINGI_WA_ENEO_LA_UTENGAJI;
         kama (ukubwa > kipya_ukubwa) { kipya_ukubwa = ukubwa; }
 
-        // Anwani sifuri = "popote" (kama mmap(NULL, ...) ya C).
-        // Halisi 0 kwa kigezo cha kielekezi inakataliwa na ukaguzi
-        // wa 2026-09-01 -- tumia kielekezi cha sifuri wazi.
-        n8* anwani_sifuri = 0;
-        n8* kipande_kipya = mfumo_ramani_kumbukumbu(anwani_sifuri, kipya_ukubwa, 3, 34, 0 - 1);
-        kama (kipande_kipya == 0 - 1) { rudisha 0; }
+        n8* kipande_kipya = mfumo_kurasa_mpya(kipya_ukubwa);
+        kama (kipande_kipya == 0) { rudisha 0; }
 
         anwani_ya_eneo_la_utengaji = kipande_kipya;
         nafasi_ndani_ya_eneo_la_utengaji = 0;
