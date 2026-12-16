@@ -194,7 +194,7 @@ n32 tm_inaungwa(n32 usimbaji, n32 nodi_hii) {
 n32 tm_amri(n32 amri, n32 lengo, n32 a, n32 b, n32 c) {
     kama (ir_idadi >= UPEO_IR) {
         andika_kosa("IR: amri nyingi mno (kikomo %d)\n", UPEO_IR);
-        wito_wa_mfumo(60, 1, 0, 0, 0, 0, 0);
+        mfumo_toka(1);
     }
     n32 i = ir_idadi;
     ir_amri[i] = amri;
@@ -276,7 +276,7 @@ n64 tm_data_tenga(n64 ukubwa, n64 pangilio) {
     w = ((w + pangilio - 1) / pangilio) * pangilio;
     kama (w + ukubwa > ir_upeo_wa_data) {
         andika_kosa("IR: data ya ulimwengu imejaa (kikomo baiti %d)\n", ir_upeo_wa_data);
-        wito_wa_mfumo(60, 1, 0, 0, 0, 0, 0);
+        mfumo_toka(1);
     }
     ir_data_wapi = w + ukubwa;
     rudisha w;
@@ -331,7 +331,7 @@ n32 tm_ndani_unda(n8* jina, n32 usimbaji, n32 idadi_ya_safu) {
     kama (i >= 0) { rudisha i; }  // kama mkusanyaji: jina moja, nafasi moja kwa kazi
     kama (kati_idadi_ya_vya_ndani >= 8192) {
         andika_kosa("IR: vigeu vya ndani vingi mno\n");
-        wito_wa_mfumo(60, 1, 0, 0, 0, 0, 0);
+        mfumo_toka(1);
     }
     n32 upana = tm_upana(usimbaji);
     n32 ukubwa = upana;
@@ -643,7 +643,7 @@ n32 tm_usemi(n32 nodi_hii) {
 n32 tm_hoja_ongeza(n32 v) {
     kama (ir_idadi_ya_hoja >= UPEO_IR) {
         andika_kosa("IR: hoja nyingi mno\n");
-        wito_wa_mfumo(60, 1, 0, 0, 0, 0, 0);
+        mfumo_toka(1);
     }
     ir_hoja[ir_idadi_ya_hoja] = v;
     ir_idadi_ya_hoja = ir_idadi_ya_hoja + 1;
@@ -1011,10 +1011,10 @@ n32 teremsha(n32 nodi_ya_programu) {
         gn = nne_ya_nodi[gn];
     }
     ir_upeo_wa_data = jumla;
-    ir_data = wito_wa_mfumo(9, 0, jumla, 3, 34, -1, 0);  // mmap: soma+andika, binafsi+bila faili
-    kama (ir_data == -1 || ir_data == 0) {
+    ir_data = mfumo_kurasa_mpya(jumla);
+    kama (ir_data == 0) {
         andika_kosa("IR: eneo la data (baiti %d) halikutengwa\n", jumla);
-        wito_wa_mfumo(60, 1, 0, 0, 0, 0, 0);
+        mfumo_toka(1);
     }
 
     // 1. sajili kazi zote na vigeu vya ulimwengu (marejeo ya mbele)
@@ -1024,7 +1024,7 @@ n32 teremsha(n32 nodi_ya_programu) {
         kama (aina == NODI_KAZI && tatu_ya_nodi[nodi_hii] != -1) {
             kama (kati_idadi_ya_kazi >= UPEO_KAZI_IR) {
                 andika_kosa("IR: kazi nyingi mno\n");
-                wito_wa_mfumo(60, 1, 0, 0, 0, 0, 0);
+                mfumo_toka(1);
             }
             kati_jina_la_kazi[kati_idadi_ya_kazi] = tm_jina(nodi_ya_kushoto[nodi_hii]);
             kati_nodi_ya_kazi[kati_idadi_ya_kazi] = nodi_hii;
