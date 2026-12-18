@@ -1,0 +1,50 @@
+husisha { msingi/maktaba/kumbukumbu.swa }
+
+// #415 -- desimali halisi isomwe hadi d64 iliyo karibu zaidi. Zamani
+// tarakimu baada ya ya kumi zilitupwa, namba kubwa zilifurika, na thamani
+// ilikatwa badala ya kuzungushwa. Biti zinazotarajiwa ni za IEEE 754.
+// Kila jibu sahihi linaongeza moja; jumla kamili ni 24.
+
+n64 biti(d64 x) {
+    n64 b = 0;
+    n8* lengwa = &b;
+    n8* chanzo = &x;
+    n32 i = 0;
+    wakati (i < 8) { lengwa[i] = chanzo[i]; i = i + 1; }
+    rudisha b;
+}
+
+n32 anza() {
+    n32 s = 0;
+    kama (biti(0.1) == 4591870180066957722) { s = s + 1; }
+    kama (biti(0.2) == 4596373779694328218) { s = s + 1; }
+    kama (biti(1.1) == 4607632778762754458) { s = s + 1; }
+    kama (biti(2.2) == 4612136378390124954) { s = s + 1; }
+    kama (biti(3.141592653589793) == 4614256656552045848) { s = s + 1; }
+    kama (biti(2.718281828459045) == 4613303445314885481) { s = s + 1; }
+    kama (biti(123456789.123456789) == 4728057454355442549) { s = s + 1; }
+    kama (biti(0.6931471805599453) == 4604418534313441775) { s = s + 1; }
+    kama (biti(137438953472.5) == 4773815605012742144) { s = s + 1; }
+    kama (biti(9007199254740993.0) == 4845873199050653696) { s = s + 1; }
+    kama (biti(9007199254740991.5) == 4845873199050653696) { s = s + 1; }
+    kama (biti(4503599627370497.5) == 4841369599423283202) { s = s + 1; }
+    kama (biti(0.12345678901234567890123456789) == 4593560419847042655) { s = s + 1; }
+    kama (biti(1000000000000000000000000.0) == 4965913770331839924) { s = s + 1; }
+    kama (biti(0.000000000000000000000001) == 4247835366853742247) { s = s + 1; }
+    kama (biti(99999999999.99999999999) == 4771362005757984768) { s = s + 1; }
+    kama (biti(0.3333333333333333333333333333333) == 4599676419421066581) { s = s + 1; }
+    kama (biti(4.35) == 4616583683022153318) { s = s + 1; }
+
+    // Mipaka, kupitia kazi ya maktaba: ukomo, hasi, sifuri hasi, na
+    // kawaida ndogo kabisa.
+    kama (biti_ya_d64_swa("-1.5", 4) == -4613937818241073152) { s = s + 1; }
+    kama (biti_ya_d64_swa("0.0", 3) == 0) { s = s + 1; }
+    kama (biti_ya_d64_swa("-0.0", 4) + 9223372036854775807 == -1) { s = s + 1; }
+    n8 m[400];
+    n32 i = 0;
+    wakati (i < 309) { m[i] = 57; i = i + 1; }
+    kama (biti_ya_d64_swa(m, 309) == 9218868437227405312) { s = s + 1; }
+    kama (biti_ya_d64_swa(m, 308) == 9214871658872686752) { s = s + 1; }
+    kama (0.1 + 0.2 != 0.3) { s = s + 1; }
+    rudisha s;
+}

@@ -135,9 +135,10 @@ ya zamani ni jambo jingine:
   3.5, `5.5 * 2` = 11.0) na ulinganisho mchanganyiko (`2.9 < 3`,
   `3 == 3.0`) zinafanya kazi kwa ubadilishaji wa namba hadi d64.
   Mabaki yaliyopimwa 2026-09-04:
-  - d64 MOJA KWA MOJA kama sharti la `kama` au `wakati` (`kama (2.5)`,
-    `wakati (x)` kwa x ya d64) ni UONGO daima kwenye mifululizo yote
-    miwili (jibu baya la kimya) -- linganisha kwanza: `kama (x != 0.0)`.
+  - d64 MOJA KWA MOJA kama sharti (`kama (2.5)`, `wakati (x)` kwa x ya
+    d64, `x && y`, `x ? a : b`) ni kweli ikiwa thamani si 0.0 wala -0.0,
+    kwenye mfululizo wa uzalishaji (#414). Awali bado inaichukulia kuwa
+    UONGO daima -- huko linganisha kwanza: `kama (x != 0.0)`.
   - Kigezo cha ULIMWENGU chenye aina ya d64 (`d64 G;`): mfululizo wa
     uzalishaji unakubali -- kianzio chake ni lazima kiwe halisi ya
     desimali MOJA (`d64 G = 2.5;`; halisi ya nambari `d64 G = 5;` na

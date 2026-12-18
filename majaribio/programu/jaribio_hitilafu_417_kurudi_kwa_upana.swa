@@ -1,0 +1,57 @@
+// #417 -- `rudisha` ikate thamani hadi upana wa aina ya kazi. Zamani r0
+// nzima ilimfikia mpigaji: kazi ya n32 ilirudisha 5000000000, na kazi ya
+// n8 ilirudisha 300. Kila jibu sahihi ni 1; jumla kamili ni 16.
+
+n64 ulimwengu = 5000000000;
+
+n32 hadi_n32(n64 x) { rudisha x; }
+a32 hadi_a32(a64 x) { rudisha x; }
+n16 hadi_n16(n32 x) { rudisha x; }
+a16 hadi_a16(a32 x) { rudisha x; }
+n8 hadi_n8(n32 x) { rudisha x; }
+a8 hadi_a8(a32 x) { rudisha x; }
+n8 jumla_n8(n8 a, n8 b) { rudisha a + b; }
+a8 jumla_a8(a8 a, a8 b) { rudisha a + b; }
+n32 kutoka_ulimwengu() { rudisha ulimwengu; }
+n32 halisi() { rudisha 5000000000; }
+n64 hadi_n64(n64 x) { rudisha x; }
+n64 kutoka_n32(n32 x) { rudisha x; }
+n32 kutoka_d64(d64 x) { rudisha x; }
+n32 kupitia(n64 x) { rudisha hadi_n64(x); }
+
+n32 anza() {
+    n32 s = 0;
+    n64 v = hadi_n32(5000000000);
+    kama (v == 705032704) { s = s + 1; }
+    v = hadi_n32(4294967295);
+    kama (v == -1) { s = s + 1; }
+    a64 u = hadi_a32(8589934591);
+    kama (u == 4294967295) { s = s + 1; }
+    v = hadi_n16(40000);
+    kama (v == -25536) { s = s + 1; }
+    u = hadi_a16(131071);
+    kama (u == 65535) { s = s + 1; }
+    v = hadi_n8(300);
+    kama (v == 44) { s = s + 1; }
+    v = hadi_n8(200);
+    kama (v == -56) { s = s + 1; }
+    u = hadi_a8(511);
+    kama (u == 255) { s = s + 1; }
+    v = jumla_n8(100, 100);
+    kama (v == -56) { s = s + 1; }
+    u = jumla_a8(200, 100);
+    kama (u == 44) { s = s + 1; }
+    v = kutoka_ulimwengu();
+    kama (v == 705032704) { s = s + 1; }
+    v = halisi();
+    kama (v == 705032704) { s = s + 1; }
+    v = hadi_n64(5000000000);
+    kama (v == 5000000000) { s = s + 1; }
+    v = kutoka_n32(0 - 7);
+    kama (v == -7) { s = s + 1; }
+    v = kutoka_d64(0.0 - 2.5);
+    kama (v == -2) { s = s + 1; }
+    v = kupitia(5000000000);
+    kama (v == 705032704) { s = s + 1; }
+    rudisha s;
+}

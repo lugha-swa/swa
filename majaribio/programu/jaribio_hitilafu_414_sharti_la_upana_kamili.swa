@@ -1,0 +1,76 @@
+// #414 -- sharti tupu (bila ulinganishi) lipimwe kwa upana wote wa aina
+// yake. Zamani biti 32 za chini pekee zilipimwa: n64 4294967296 (2^32)
+// ilikuwa sivyo, na d64 ilisomwa kutoka rejista isiyohusika.
+// Kila jibu sahihi linaongeza kwenye jumla; jumla kamili ni 36.
+
+n32 idadi_ya_wito = 0;
+
+n64 kubwa() { idadi_ya_wito = idadi_ya_wito + 1; rudisha 4294967296; }
+d64 nusu(d64 x) { rudisha x / 2.0; }
+
+n32 anza() {
+    n32 s = 0;
+    n64 k = 4294967296;
+    a64 a = 8589934592;
+    n64 z = 0;
+    n8* p = 0;
+    p = p + k;
+    d64 d = 0.5;
+    d64 dz = 0.0;
+    d64 dh = 0.0 - dz;
+    d32 f = 0.25;
+    d32 fz = 0.0;
+
+    // kama
+    kama (k) { s = s + 1; }
+    kama (a) { s = s + 1; }
+    kama (p) { s = s + 1; }
+    kama (d) { s = s + 1; }
+    kama (f) { s = s + 1; }
+    kama (kubwa()) { s = s + 1; }
+    kama (nusu(d)) { s = s + 1; }
+    kama (k + k) { s = s + 1; }
+    kama (z) { s = s + 100; }
+    kama (dz) { s = s + 100; }
+    kama (dh) { s = s + 100; }
+    kama (dz * (0.0 - 1.0)) { s = s + 100; }
+    kama (fz) { s = s + 100; }
+
+    // && na || ndani ya sharti
+    kama (k && a) { s = s + 1; }
+    kama (d && k) { s = s + 1; }
+    kama (z || k) { s = s + 1; }
+    kama (dz || d) { s = s + 1; }
+    kama (k && dz) { s = s + 100; }
+    kama (z || dz) { s = s + 100; }
+
+    // && na || kama thamani
+    n32 v1 = k && a;
+    n32 v2 = z || k;
+    n32 v3 = d && f;
+    n32 v4 = dz || z;
+    n32 v5 = (d < 1.0) && (k > 5);
+    s = s + v1 + v2 + v3 + v4 + v5;
+
+    // ? :
+    s = s + (k ? 1 : 100);
+    s = s + (d ? 1 : 100);
+    s = s + (z ? 100 : 1);
+    s = s + (dz ? 100 : 1);
+    s = s + (!k ? 100 : 1);
+
+    // wakati, kwa, fanya
+    n64 w = 12884901888;
+    wakati (w) { w = w - 4294967296; s = s + 1; }
+    d64 x = 1.5;
+    wakati (x) { x = x - 0.5; s = s + 1; }
+    n64 q;
+    kwa (q = 8589934592; q; q = q - 4294967296) { s = s + 1; }
+    n64 r = 8589934592;
+    fanya { r = r - 4294967296; s = s + 1; } wakati (r);
+    wakati (k && r == 0) { r = 1; s = s + 1; }
+
+    // sharti hukokotolewa mara moja pekee
+    kama (idadi_ya_wito == 1) { s = s + 4; }
+    rudisha s;
+}
